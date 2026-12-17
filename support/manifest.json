@@ -1,0 +1,21 @@
+{
+  "source": "c80b689f8d10754597fac83cbdad449667fe3b7c82299b93ea350550dc11c87e",
+  "policy": "142ab5f45e0abcca31d8a4976da84a10d60f1ede90290ffa6f6439343735dac8",
+  "sha256": {
+    "baseline.json": "4a62636ca2875f22a6e5322ac9c33ea438fd3f11660af6f81b13feac4ecc8906",
+    "joints.csv": "56a337538a3f079292dc3f20e308527c9946b9d901c3aefe50c31482c931527f",
+    "meta.json": "847e0a6450932b413cde377b01c19a9d92f0d2c9bffa838df196c3769b1f3b5d",
+    "motion.bin": "8b9a169d4e62aa1cb5e13faac1789e214273bb719ff92fde18e21ef173b0629f",
+    "nominal.json": "205cf1ab588051e209704a88538cfbe9dff7402e0fe4776de23d1a2d3bae9dd5",
+    "physics.bin": "a8668805b91672533f53b0e170cb722486aeffbe7829e02d2925bd9220df3d30",
+    "physics.json": "f6049e4428310fbadbb7388187ff81fc46228b3aca5460f9547d0c74e061bec1",
+    "placement.json": "b58c5f2fa7936cae4973c7e522e207966bfa5f80199ded3aa8f74edc9ee1d44c"
+  },
+  "pipeline": {
+    "graph.py": "d5793e730b3cab2ad57b7b1b4c76adda0bcee739352b81de560129fd5f7ae415",
+    "lift.py": "cce003629bc79dfedb28a5bf0afbb0ffbf3d55d908ca574360ee85dc44b4f806",
+    "physics.py": "3c12ee98ccaa28cba4ce0d719434c24a7d784063d551c6a01492e1a176a1c2d6",
+    "solve.py": "a9e2367300656fe51562afe2004ee928dff01371bb35c5f3d3892db1e278e6af",
+    "validate.py": "25aebf8daccad0b492a35cf6475eda126ffaadb4c53bf65bc76745bb3364a897"
+  }
+}

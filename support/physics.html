@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>连续物理回放 · HOT3D Kitchen Sink</title>
+<link rel="stylesheet" href="../ui.css?v=32">
+<script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+<style>
+#stats{display:flex;align-items:center;justify-content:space-between;color:#c1d8d0;gap:10px;padding:12px 28px;border-bottom:1px solid #303a3b;font-size:13px}
+#stats b{color:var(--green);font-family:var(--mono)}
+#phase,#force{position:absolute;left:16px;padding:8px 12px;border-radius:10px;background:#132522ee;color:white;pointer-events:none;font-weight:500}
+#phase{top:15px}#force{bottom:15px;color:var(--green)}
+#scene #angle{position:absolute;right:15px;top:15px}
+#list button{padding:0 4px}#list span+span{font-size:12px;color:var(--green)}
+#summary{color:var(--green)}
+@media(max-width:850px){#stats{font-size:12px;padding:12px 14px}#phase,#force{font-size:12px}#scene #angle{font-size:12px}}
+@media(max-height:520px){#stats{display:none}}
+</style></head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>连续物理回放</strong><small>MUJOCO　/　平行夹爪</small></div><b>V3.1</b></div>
+<div class="wide micro">CONTACT FORCES　/　50 HZ</div>
+<a id="physics" href="./">G1 回放</a>
+<button id="report"><svg viewBox="0 0 24 24"><path d="M4 19V4M4 19H21M9 15v-4m5 4V5m5 10V8"/></svg>验证结果</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div id="phase"></div><button id="angle">切换近景</button>
+<div id="force"></div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+</main>
+<div id="stats"><span>左指 <b id="L"></b></span><span>右指 <b id="R"></b></span><span>支撑力 <b id="S"></b></span></div>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / <span id="duration"></span></div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" title="跳到松爪">松爪</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">验证结果<button aria-label="关闭">×</button></div>
+<article>
+<small>MUJOCO　/　离线连续仿真</small>
+<h2 id="summary"></h2>
+<p id="detail"></p>
+<div class="links"><a href="?release=24">芝士罐落壶</a><a href="?release=32">果汁盒落壶</a><a id="trial" href="../grasp/">单次抓取调参</a></div>
+<h3>43 段连续取放</h3>
+<table><thead><tr><th>夹持设置</th><th>宽度高估</th><th>通过</th></tr></thead><tbody id="conditions"></tbody></table>
+<p>每组从同一初始场景开始。夹爪按目标宽度再向内闭合 3 mm，若宽度高估 4 mm，仍会留下 1 mm 空隙。增强组在闭合末段逐渐加力，保持至松爪。力只施加在夹爪电机上。一次失败可能影响后续取放，表中各段不能视作独立样本。</p>
+<h3>通过条件</h3>
+<p>抬升超过 80 mm，悬停和转运期间每次采样两侧法向力都超过 0.2 N。松爪撤离后，最后约 0.34 秒持续接触指定支撑物，支撑法向力超过 0.2 N，最终中心距目标小于 15 mm、速度低于 10 mm/s。</p>
+<h3>模拟范围</h3>
+<p>从 RGB 重建中取出放置目标，把双手操作拆成单夹爪依次执行。场景含地面、桌、双层架和六个自由刚体，重力和摩擦全程开启。仅初始化时设置物体位姿，之后由接触求解。仿真步长 2 ms，每 20 ms 记录一次。画面力值为两指和指定支撑物对目标物体的法向接触力。</p>
+<p>只模拟夹爪接触垫，连接件用于显示。物体用实心圆柱或方盒近似，质量、摩擦及夹力为设定值。使用模拟中的物体位置对准夹爪，未验证 G1 整机、实物或新视频。</p>
+<div class="links"><a href="physics.json">逐段结果</a><a href="baseline.json">无加力对照</a><a href="nominal.json">标称宽度对照</a><a href="manifest.json">版本清单</a></div>
+</article></dialog>
+<script type="module" src="physics.js"></script>
+</body></html>
