@@ -8,7 +8,7 @@
 <script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
 <link rel="stylesheet" href="replay.css"></head><body>
 <header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
-<div><strong>G1 双手回放</strong><small>HOT3D　/　V3.2</small></div></div>
+<div><strong>G1 双手回放</strong><small>HOT3D　/　V3.2.1</small></div></div>
 <div class="wide micro">KITCHEN SINK　 /　 MUJOCO　·　43 DOF</div>
 <select id="mode" aria-label="回放模式"><optgroup label="整机物理"><option value="free">连续执行</option><option value="single">逐段重试</option><option value="fixed">双脚固定</option><option value="raw">旧轨迹直驱</option></optgroup><optgroup label="几何对照 · 无物理"><option value="before">原版轨迹</option><option value="after">避障规划</option></optgroup></select>
 <button id="report">实验结果</button></header>
@@ -26,7 +26,7 @@
 <aside>
 <div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
 <div class="preview" id="preview">
-<video id="rgb" muted playsinline webkit-playsinline preload="auto" src="../aria.mp4"></video>
+<video id="rgb" muted playsinline webkit-playsinline preload="auto" data-src="../aria.mp4"></video>
 <button id="zoom" aria-label="切换视频大小"><span>RGB</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
 </div>
 <div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
@@ -69,5 +69,5 @@
 <div class="links"><a href="results.json">逐段数据</a><a href="manifest.json">版本清单</a><a download href="control.bin">控制序列</a><a href="../support/">支撑修正版</a><a href="../">原版 V3</a></div>
 <p class="credit">RGB 来自 Meta HOT3D / Project Aria，视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="../UNITREE.txt">Unitree G1</a> · <a href="../THREE.txt">Three.js</a></p>
 </article></dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=321"></script>
 </body></html>

@@ -1,4 +1,4 @@
-import {stage} from './stage.js'
+import {stage} from './stage.js?v=321'
 const $=id=>document.getElementById(id)
 const names=['番茄酱罐','芝士罐','果汁盒','牛奶盒','黑杯','水壶']
 const labels={free:'连续执行',single:'逐段重试',fixed:'双脚固定',raw:'旧轨迹直驱',before:'原版轨迹',after:'避障规划'}
@@ -17,8 +17,36 @@ async function init(){
  const {modes,events,rgbFrames,stride}=meta
  const s=stage($('view'),meta,parts,mesh),v=$('rgb'),seek=$('seek')
  const params=new URLSearchParams(location.search)
+ function preview(enabled){
+   $('preview').hidden=!enabled
+   $('rgbToggle').setAttribute('aria-pressed',enabled)
+   if(enabled&&!v.src)v.src=v.dataset.src
+ }
+ preview(params.get('rgb')!=='0')
  let mode,D,record,frame=0,chapter=0,lo=0,hi=0,offset=0,playing=false,rate=1,epoch=0,base=0,version=0,loading=true,cam=0
  let pinned=-1,autoWide=false
+ let generation=0,videoCallback=null,heartbeat=null,buffering=false
+ const hasRGB=()=>!$('preview').hidden&&!v.error
+ function resetClock(){
+   base=frame;epoch=performance.now()
+ }
+ // Reject queued frames from before a seek, a pause or a change of data set.
+ function watchVideo(){
+   const token=generation
+   if(!playing||!hasRGB()||!v.requestVideoFrameCallback||videoCallback!==null)return
+   videoCallback=v.requestVideoFrameCallback((_,info)=>{
+     videoCallback=null
+     watchVideo()
+     if(token===generation)advance(info.mediaTime)
+   })
+ }
+ function restartClock(){
+   generation++;buffering=false;resetClock()
+   if(videoCallback!==null&&v.cancelVideoFrameCallback){
+     v.cancelVideoFrameCallback(videoCallback);videoCallback=null
+   }
+   watchVideo()
+ }
  const geometric=()=>mode==='before'||mode==='after'
  const chapterAt=n=>events.reduce((r,e,i)=>e[1]<=n?i:r,0)
  function markChapter(j){
@@ -61,34 +89,46 @@ async function init(){
  function play(on){
    if(on&&loading)return
    if(on&&frame>=hi)jump(lo)
-   playing=on;base=frame;epoch=performance.now()
+   playing=on;restartClock()
+   if(heartbeat!==null){clearInterval(heartbeat);heartbeat=null}
+   // Inline video can keep playing while the host throttles animation frames.
+   if(on)heartbeat=setInterval(advance,80)
    $('play').setAttribute('aria-label',on?'暂停':'播放')
    $('symbol').setAttribute('d',on?'M7 5h3v14H7ZM14 5h3v14h-3Z':'M7 4 20 12 7 20Z')
    if(!on)v.pause()
-   else if(!v.error&&frame<rgbFrames-1){v.muted=true;v.playbackRate=rate;v.play().catch(()=>{})}
+   else if(hasRGB()&&frame<rgbFrames-1){v.muted=true;v.playbackRate=rate;v.play().catch(()=>{})}
  }
  function jump(n){
    show(n,true)
-   base=frame;epoch=performance.now()
-   if(!v.error){
+   restartClock()
+   if(hasRGB()){
      v.currentTime=Math.min(frame,rgbFrames-1)/30
-     if(!v.readyState)v.onloadedmetadata=()=>{if(!playing)v.currentTime=Math.min(frame,rgbFrames-1)/30}
+     if(!v.readyState)v.onloadedmetadata=()=>{if(hasRGB())v.currentTime=Math.min(frame,rgbFrames-1)/30}
      if(playing&&v.paused&&frame<rgbFrames-1)v.play().catch(()=>{})
    }
  }
- function advance(){
+ function advance(mediaTime){
    if(!playing||loading)return
    const now=performance.now()
-   let n
-   if(!v.error&&!v.ended&&!v.paused){
-     if(v.seeking)return
-     n=Math.floor(v.currentTime*30+.0001);base=Math.max(frame,n);epoch=now
-   }else n=base+Math.floor((now-epoch)*rate*.03)
+   const predicted=base+Math.floor((now-epoch)*rate*.03)
+   let n=predicted
+   if(hasRGB()&&!v.ended&&!v.paused){
+     const seconds=Number.isFinite(mediaTime)?mediaTime:v.currentTime
+     const sample=Math.floor(seconds*30+.0001)
+     // A lagging seeking flag must not block real, advancing video frames.
+     // Discard timestamps still at the old position after a backward seek.
+     if(sample>frame&&(!v.seeking||sample<=predicted+15)){
+       n=sample;base=n;epoch=now;buffering=false
+     }else if(buffering||v.readyState<2||now-epoch<450)return
+     // No new timestamp despite playable video: let the 3D clock continue.
+   }
    if(n>frame)show(n)
    if(frame>=hi)play(false)
  }
- for(const ev of ['timeupdate','seeked','ended'])v.addEventListener(ev,advance)
- function tick(){advance();s.render();requestAnimationFrame(tick)}
+ v.addEventListener('waiting',()=>{if(playing&&hasRGB())buffering=true})
+ v.addEventListener('playing',()=>{if(buffering){buffering=false;resetClock()}})
+ for(const ev of ['timeupdate','seeked','ended'])v.addEventListener(ev,()=>advance())
+ function tick(){requestAnimationFrame(tick);advance();s.render()}
  function limits(j){
    const r=record.rows[j]
    if(mode==='single'){lo=r.start;hi=r.until;offset=r.offset-lo}
@@ -149,15 +189,16 @@ async function init(){
  $('view').onpointerdown=()=>$('cams').hidden=true
  $('zoom').onclick=()=>$('preview').classList.toggle('big')
  $('rgbToggle').onclick=()=>{
-   $('preview').hidden=!$('preview').hidden
-   $('rgbToggle').setAttribute('aria-pressed',!$('preview').hidden)
+   preview($('preview').hidden)
+   if($('preview').hidden){v.pause();restartClock()}
+   else jump(frame)
  }
  $('prev').onclick=()=>select((chapter+42)%43)
  $('next').onclick=()=>select((chapter+1)%43)
  $('play').onclick=()=>play(!playing)
  $('rate').onclick=()=>{
    rate=({1:1.5,1.5:2,2:.25,.25:.5,.5:1})[rate]
-   v.playbackRate=rate;text('rate',rate+'×');base=frame;epoch=performance.now()
+   v.playbackRate=rate;text('rate',rate+'×');resetClock()
  }
  seek.oninput=()=>{pinned=-1;jump(Number(seek.value))}
  for(const k of ['free','single','fixed','raw']){

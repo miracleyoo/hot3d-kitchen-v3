@@ -5,7 +5,8 @@ export function stage(el,meta,parts,buffer,D){
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(35,1,.018,40)
  camera.up.set(0,0,1)
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))
+ const mobile=matchMedia('(pointer:coarse)').matches
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.4:1.8))
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  scene.background=new T.Color(0xdce3e2)
@@ -29,7 +30,7 @@ export function stage(el,meta,parts,buffer,D){
  key.position.set(2.1,1.6,4);key.target.position.set(.18,0,.58);scene.add(key,key.target)
  key.castShadow=true
  Object.assign(key.shadow.camera,{left:-1.15,right:1.15,bottom:-1.15,top:1.15,near:.2,far:7})
- key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.0016;key.shadow.bias=-.00025
+ key.shadow.mapSize.setScalar(mobile?512:1024);key.shadow.normalBias=.0016;key.shadow.bias=-.00025
  const rim=new T.DirectionalLight(0xe4f2ff,1.32);rim.position.set(-2,-3,2);scene.add(rim)
  const ground=mesh(scene,new T.PlaneGeometry(25,25),0xcdd6d4)
  ground.castShadow=false
@@ -94,6 +95,7 @@ export function stage(el,meta,parts,buffer,D){
  const marker=new T.Mesh(new T.SphereGeometry(.013,16,12),new T.MeshBasicMaterial({color:0xe43825,depthTest:false}))
  marker.renderOrder=6;marker.visible=false;scene.add(marker)
  let dirty=true
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{dirty=true})
  function draw(D,k,alert){
    const set=(a,i)=>{a.position.fromArray(D,k+i*7);a.quaternion.fromArray(D,k+i*7+3)}
    bodies.forEach(set);props.forEach((a,i)=>set(a,45+i))
