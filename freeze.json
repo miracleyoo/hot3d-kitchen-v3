@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-17T21:19:42.227151+00:00",
+  "source": "P0002_2ea9af5b \u2022 3639 RGB frames at 30 fps",
+  "sha256": {
+    "input/aria.mp4": "a33ee3a616010303a9135fd5257dc353caea141842b05d952c65636cf0f81eb7",
+    "../vendor/menagerie/unitree_g1/g1_with_hands.xml": "df1ab3e36315ceae1a5ef89d730c0c5ba8ac7776954b89f42d2ebebb765cdcad",
+    "frames.py": "6e58a4c1198203e6a6184bfe9cb0bdaa21efac4335151e6b9ee6e5d116b8a6de",
+    "mapping.py": "79f3319c4406b0fe0c1f5b6aeb07f374b1786f1f9b982529f28380f52d7cabdd",
+    "dense.py": "1ed4931d67543bf6e9fc75040047d2105b5b5753ba237f0b56113fa03c65d2d5",
+    "plane.py": "5e85a80c21e260a9baf3b37ce6305bb59840a7fc3d0ff5c9d8a70ad6f440c203",
+    "geometry.py": "8ffb171079ef2385e644031917398fa1cdc6f07b615fcfd61584bca293391214",
+    "detect.py": "1acd516ea27a4de777b8bd2f169f7564d2f3d2151981a99d9d3881503050c855",
+    "marks.py": "96e9a2e58e0b52c846be8bd69674a08292cd5281cbb9d1b6c6dad84bef6c197e",
+    "objects.py": "24a2661c77a7d28ec241ba53fa02d49b8d6d42350488c9579df950aa15f061c9",
+    "lift.py": "b4769d7cc5146723601d8e15eb3ff8707494ff0bf2e6e115c0efd342cf2914fd",
+    "solve.py": "44a26f6c7e6455b989c41b66997a9b2916a1c73ce9c343f96523b30fec9d0320",
+    "mesh.py": "a210e9d7abfe77538fcb34e7fc193fc57a65edfb675815d571beb9b1e5d889e2",
+    "freeze.py": "4e05a68f4d709dea0aafadc6f96a0846be61367984e5796bdd932f244e965051",
+    "work/camera.npz": "0de775a2d86cde34c18ed0c09ef4768f139c5260efd86cc1a4a4236c816da990",
+    "work/world.npz": "7224071927dfc4012beed568c65ea305ab9e4d7ea5c33ad14571a7d428988a5d",
+    "work/mp.npz": "7b04ebe39937182a01ef391a9e5d163a65257b6d4e9c67f022fdd58805ebb025",
+    "work/objects.npz": "df40b9f1bf0c04b30e876f314131159e4c7a4a51a0f194147ec22f01025e5e70",
+    "work/hands.npz": "fa58930ae1fa153fc9c54b7568a2022362a9e9c63a62e2429666f89c85c33a63",
+    "work/robot.npz": "2432638bf5507fad5940d11847f6560ba3dcf01190f6cee265031a4c9461cae9",
+    "site/meta.json": "3c0f9114e67e1c523108361efb11e2bb8b37e3ca1a1ea6375b4b66a8c420393c",
+    "site/g1.json": "5e3508694044479c51b58285f44dc74857f6f6b6dbc74f74e4ac73667d225ac1",
+    "site/g1.bin": "67d72bfbb4d8f45147ad123ea64ffc55227b8adc66386357269181c6d546658c",
+    "site/motion.bin": "ca77f096225e67aa5ddfaee32d5a2b797ecfcf7f97d2df2cbadef52bdae0588a",
+    "site/joints.csv": "f3629f35b3aa6f6de2497e9222b931bf39e6a3138c2d247a3d68b5eca059810f"
+  }
+}

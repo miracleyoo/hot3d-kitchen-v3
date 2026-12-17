@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>台面操作重建 · HOT3D Kitchen Sink V3</title>
+<link rel="stylesheet" href="ui.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>台面操作重建</strong><small>HOT3D &nbsp; / &nbsp; KITCHEN SINK</small></div><b>V3</b></div>
+<div class="wide micro">RGB &nbsp; / &nbsp; 30 FPS &nbsp; · &nbsp; UNITREE G1</div>
+<button id="report"><svg viewBox="0 0 24 24"><path d="M4 19V4M4 19H21M9 15v-4m5 4V5m5 10V8"/></svg>评测与数据</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
+<div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button></div>
+<button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
+<div class="toggles"><button id="human" aria-pressed="false">人手骨架</button><button id="path" aria-pressed="false">物体轨迹</button><button id="bot" aria-pressed="true">机器人</button></div>
+<div id="guide">拖动旋转　·　双指缩放</div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+<aside>
+<div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
+<div class="preview" id="preview">
+<video id="rgb" muted playsinline webkit-playsinline preload="auto" src="aria.mp4"></video>
+<button id="zoom" aria-label="切换视频大小"><span>RGB</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
+</div>
+<div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
+<div class="readings">
+<div class="wide micro">HAND CLOSURE &nbsp; / &nbsp; 手指闭合度</div>
+<div class="hand"><i></i>左手<span id="left">空闲</span><meter id="lm" min="0" max="1"></meter><em id="lc"></em></div>
+<div class="hand right"><i></i>右手<span id="right">空闲</span><meter id="rm" min="0" max="1"></meter><em id="rc"></em></div>
+</div>
+</aside>
+</main>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / 02:01.3</div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" aria-pressed="true">RGB</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">评测与数据<button aria-label="关闭">×</button></div>
+<article>
+<small>HOT3D &nbsp; / &nbsp; P0002_2ea9af5b</small>
+<h2>从单目视频到双手操作</h2>
+<p>3,639 帧 · 121.3 秒 · 6 件物体 · 43 段操作。仅以 RGB 为观测，人工辅助重建。先冻结预测文件，再读取官方标注和外部基线。</p>
+<h3>与官方标注的距离</h3>
+<table><thead><tr><th>测量点</th><th>中位数</th><th>第 95 百分位</th></tr></thead><tbody id="values"></tbody></table>
+<p>单位为毫米。全片用相机中心拟合一次相似变换，尺度系数 0.99893。物体按官方模型局部包围盒中心比较，只统计有标注的帧。抓取期按人工标注的操作手与物体配对筛选。手部按 UmeTrack 的腕与五指尖统计，含插值帧。</p>
+<p>视频比标注少一帧。默认从第一帧顺序配对。将标注后移一帧，物体和手腕中位误差分别为 21.52 和 99.79 毫米。</p>
+<h3>与外部回放基线的差异</h3>
+<p>按时间插值后，同名关节的平均绝对角度差为双臂 26.54°、手指 15.16°。任一版本标记为抓取时，同侧手的物体编号一致率为 66.69%。物体中心与基线计划轨迹的距离中位数为 55.26 毫米，统一桌高后为 47.05 毫米。基线仅用于比较，没有机器人动作真值。</p>
+<h3>重建方法与局限</h3>
+<p>使用 122 个关键帧进行多视图重建，光流与 PnP 恢复中间相机位姿。以桌角和假设桌宽 72 厘米建立坐标系。人工标注操作区间、中心关键点、高度和倾角，以射线反投影、分段三次插值和局部光流估计物体运动。只估计位置和单轴倾角。</p>
+<p>MediaPipe Hands 检测双手，结合投影、手部尺度和物体约束估计三维手点。左手保留 3,216 帧，右手 3,385 帧，缺失段插值。闭合度由指间距和抓取先验推算，彩色骨架代表人手估计。</p>
+<p>G1 站姿固定，腰部跟随目标，双臂采用阻尼逆运动学，三指由闭合度映射。抓取时求解点到目标的中位残差 2.81 毫米。此数只反映内部拟合。物体独立回放，可能穿模或脱手，未验证受力、平衡或实机安全。</p>
+<div class="links"><a download href="joints.csv">关节 CSV</a><a href="report.json">评测 JSON</a><a href="freeze.json">冻结清单</a></div>
+<p class="credit">RGB 取自 Meta HOT3D / Project Aria，已缩放并转码。视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。官方手部标注仅用于离线评测。<a href="UNITREE.txt">Unitree G1</a> · <a href="THREE.txt">Three.js</a></p>
+</article></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
