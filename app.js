@@ -25,6 +25,7 @@ async function init(){
    while(j+1<events.length&&events[j+1][1]<=n)j++
    if(j!==chapter){
      chapter=j
+     $('physics').href='grasp/?event='+(j+1)
      $('number').textContent=pad(j+1)+' / '+events.length
      $('title').textContent=names[events[j][0]]
      for(const id of ['bands','list'])Array.from($(id).children).forEach((a,i)=>a.classList.toggle('active',j===i))
@@ -104,7 +105,10 @@ async function init(){
    if(e.code==='Space'){e.preventDefault();play(!playing)}
    if(['ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();play(false);setFrame(frame+(e.code==='ArrowRight'?1:-1))}
  })
- show(0);s.render();$('loader').hidden=true;requestAnimationFrame(tick)
+ const segment=Number(new URLSearchParams(location.search).get('event'))-1
+ if(events[segment])setFrame(events[segment][1])
+ else show(0)
+ s.render();$('loader').hidden=true;requestAnimationFrame(tick)
 }
 init().catch(err=>{
  console.error(err);$('loader').textContent='加载失败，请检查网络和 WebGL 支持后刷新'

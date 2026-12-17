@@ -62,3 +62,6 @@ main{margin:0;flex-direction:column;gap:0}#scene{border-radius:0}aside{width:100
 footer{padding:8px 14px 11px}#jump{gap:8px;padding:0}#number{font-size:11px}#title{font-size:13px}.time{font-size:12px;letter-spacing:0}#play{width:44px;height:44px}#rate,#rgbToggle{width:57px}
 }
 @media(max-height:520px){header,.readings,.now{display:none}footer{padding:3px 15px;display:flex;align-items:center;gap:20px}#timeline{flex:1}.transport{gap:0}.bar{gap:10px}#play{width:37px;height:37px}.preview{width:24dvh}}
+#physics{background:var(--green);color:#122a24;text-decoration:none;font-weight:600;white-space:nowrap;padding:9px 12px;border-radius:10px}
+@media(max-width:850px){#physics{font-size:12px;padding:9px;margin-left:auto}}
+@media(max-width:385px){.brand b,#report svg{display:none}.brand small{letter-spacing:0}.brand{gap:4px}}

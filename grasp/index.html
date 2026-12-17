@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718"><title>物理抓取 · Kitchen Sink</title>
+<link rel="stylesheet" href="lab.css"><script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+</head><body>
+<header><div><strong>物理抓取</strong><small>V3　/　MuJoCo</small></div><a id="back" href="../">原回放</a><button id="about">方法与结果</button></header>
+<main>
+<section id="scene">
+<div id="canvas"></div>
+<div id="badges"><span id="stage">加载仿真</span><span id="touch">双侧接触</span></div>
+<div id="tools"><button id="home">复位</button><button id="target" aria-pressed="true">目标轨迹</button></div>
+<div id="readouts"><div>左指法向力<b id="left">—</b></div><div>右指法向力<b id="right">—</b></div><div>物体抬升<b id="lift">—</b></div><div>双侧接触<b id="count">—</b></div></div>
+<div id="loading" role="status">正在载入 MuJoCo…</div>
+</section>
+<aside>
+<div id="select"><button id="prev" aria-label="上一段">‹</button><select id="event" aria-label="操作片段"></select><button id="next" aria-label="下一段">›</button></div>
+<div class="modes"><button data-mode="base">普通闭合</button><button class="active" data-mode="learned">学习握力</button><button data-mode="custom">手动加力</button></div>
+<div class="row"><strong id="force">—</strong><button id="tune">调节参数</button></div>
+<div id="settings" hidden>
+<label id="custom" hidden>每侧增力<input type="range" id="boost" min="0" max="20" step=".5" value="8"><output></output></label>
+<label>宽度高估<input type="range" id="gap" min="0" max="12" step="1" value="4"><output></output></label>
+<label>中心偏移<input type="range" id="offset" min="-15" max="15" step="1" value="2"><output></output></label>
+<label>摩擦系数<input type="range" id="mu" min=".15" max="1.2" step=".05" value=".65"><output></output></label>
+<div class="presets"><button id="clean">零偏差</button><button id="default">默认</button><button id="hard">低摩擦</button></div>
+</div>
+<div id="outcome"><div class="row"><strong id="result">—</strong><span id="detail"></span></div><div id="diff">普通闭合与加力对比</div></div>
+<div class="desktop"><p>两侧夹指施力后，物体能否抬离桌面并保持 1 秒？切换模式，在相同时刻查看差异。</p><p>点亮的圆点标记各侧受力最大的接触点。虚线表示夹爪的目标路径。</p></div>
+</aside>
+</main>
+<footer><div class="row"><button id="play" aria-label="播放">▶</button><input id="seek" type="range" aria-label="回放时间" min="0" max="1" step="1" value="0"><span id="clock">0.00 s</span><button id="speed">1×</button></div>
+<div id="shortcuts"><button data-phase="0">接近</button><button data-phase="1">闭合</button><button data-phase="2">抬升</button><button data-phase="3">保持</button><button data-phase="4">搬运</button><button data-phase="6">释放</button></div></footer>
+<dialog id="method"><button id="close" aria-label="关闭">×</button>
+<h2>能否真正夹起物体？</h2>
+<p>这里将 V3 的 43 段操作拆成独立试验。每次初始化一个自由刚体和一个平行夹爪。夹爪沿三条滑轨平移，并可绕 X 轴旋转。只有两块指垫、物体和桌面参与碰撞。手架仅用于显示。</p>
+<p>原物体估计用于初始化和生成夹爪目标。每段都从平桌开始，加入 10 厘米抬升与 1 秒保持，再沿平滑后的相对路径搬运并降到平桌。仿真步长 2 毫秒，显示每 20 毫秒采样一次。物体只受重力与接触力，没有吸附、绑定、逐帧写位姿或直接托举。</p>
+<h3>怎样计算成功</h3>
+<p>两块相对指垫必须分别有超过 0.2 N 的法向力。同一指垫有多个接触也只算一侧。保持阶段连续 500 步双侧接触、脱离桌面、抬升至少 70 毫米且物体中心距夹爪中心小于 30 毫米。失败则停止搬运。</p>
+<p>搬运期间必须保持双侧接触、离桌和中心距离约束。最后还要双指松开、物体落桌、速度低于 0.05 米/秒且终点误差小于 35 毫米。页面显示完整试验的结果，拖动进度条可检查每一帧。</p>
+<h3>额外握力怎么学</h3>
+<p>普通闭合的目标开口比估计宽度小 3 毫米，夹指由弹簧阻尼控制。接近闭合末段时逐渐叠加向内的电机力，释放时撤掉。电机总力每侧限幅 30 N。实际接触力由仿真解算，可能和指令不同。</p>
+<p>用每种物体的首次操作，在 3 组宽度、位置和摩擦条件下试验 0 至 14 N 的 8 档增力。按稳定抬升、连续搬运和放置成功计分，并轻微惩罚大力。得到按物体类别查表的握力策略，共 144 次训练试验。</p>
+<div id="learned"></div>
+<h3>留出 37 段操作的完整成功数</h3>
+<table><thead><tr><th>宽差 / 偏移 / 摩擦</th><th>普通</th><th>学习</th></tr></thead><tbody id="scores"></tbody></table>
+<p>宽度和偏移单位为毫米。各模式除了增力之外参数相同。同类物体在训练中出现过，测试只留出操作片段。物体简化为圆柱或长方体，质量及摩擦为假设。这里验证单物体抓取，未仿真整机、双手交接、货架碰撞或堆叠。</p>
+<p><a href="policy.json">训练记录</a>　<a href="scores.json">逐段结果</a>　<a href="../freeze.json">V3 冻结清单</a>　<a id="save" href="#">当前试验 JSON</a></p>
+<p>引擎为 <a href="APACHE.txt">MuJoCo 4.2.0</a>，渲染使用 <a href="../THREE.txt">Three.js</a>。轨迹源自 Meta HOT3D 的 RGB 重建，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。</p>
+</dialog>
+<script type="module" src="lab.mjs"></script>
+</body></html>
