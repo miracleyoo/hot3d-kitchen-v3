@@ -14,13 +14,14 @@ async function init(){
  if(D.length!==meta.frames*meta.stride)throw Error('motion')
  const s=stage($('view'),meta,parts,mesh,D),v=$('rgb'),seek=$('seek')
  const events=meta.events
- let frame=-1,chapter=-1,playing=false,rate=1,base=0,start=0,scrubbing=false
+ let frame=-1,chapter=-1,playing=false,rate=1,base=0,start=0,seekVersion=0
  function show(n,force=false){
    n=Math.min(meta.frames-1,Math.max(0,n))
    if(n===frame&&!force)return
    frame=n;s.draw(n)
-   seek.value=n;seek.style.setProperty('--v',100*n/(meta.frames-1)+'%')
-   $('stamp').textContent=clock(n/30)
+   if(Number(seek.value)!==n)seek.value=n
+   seek.style.setProperty('--v',100*n/(meta.frames-1)+'%')
+   $('stamp').textContent=clock(n/meta.fps)
    let j=0
    while(j+1<events.length&&events[j+1][1]<=n)j++
    if(j!==chapter){
@@ -37,27 +38,56 @@ async function init(){
    }
  }
  function setFrame(n){
+   seekVersion++
    show(n,true)
-   if(!v.error)v.currentTime=frame/30
-   base=frame/30;start=performance.now()
+   base=frame/meta.fps;start=performance.now()
+   if(!v.error)v.currentTime=base
+   s.render()
  }
  function play(enabled){
    if(enabled&&frame>=meta.frames-1)setFrame(0)
-   playing=enabled;base=frame/30;start=performance.now()
+   playing=enabled;base=frame/meta.fps;start=performance.now()
    $('symbol').setAttribute('d',playing?'M7 5h3v14H7ZM14 5h3v14h-3Z':'M7 4 20 12 7 20Z')
    $('play').setAttribute('aria-label',playing?'暂停':'播放')
    if(!playing)v.pause()
    else if(!v.error){v.muted=true;v.playbackRate=rate;v.play().catch(()=>{})}
  }
+ function finish(){
+   if(!playing)return
+   show(meta.frames-1)
+   s.render()
+   play(false)
+ }
+ function advance(t){
+   if(!playing||!Number.isFinite(t))return
+   if(v.ended||t>=meta.frames/meta.fps){finish();return}
+   // Only an explicit seek can go backwards. Media callbacks can arrive out of order.
+   const n=Math.floor(t*meta.fps+.0001)
+   if(n>frame){show(n);s.render()}
+ }
+ function watchFrame(){
+   const version=seekVersion
+   v.requestVideoFrameCallback((_,info)=>{
+     watchFrame()
+     if(version===seekVersion&&!v.seeking)advance(info.mediaTime)
+   })
+ }
+ function syncVideo(){
+   if(playing&&!v.error&&!v.seeking&&!v.paused)advance(v.currentTime)
+ }
  function tick(now){
-   if(playing&&!scrubbing){
-     const t=v.error||v.paused&&!v.ended?base+(now-start)/1000*rate:v.currentTime
-     show(Math.floor(t*30+.0001))
-     if(t>=121.299||v.ended)play(false)
+   requestAnimationFrame(tick)
+   if(playing){
+     if(v.ended)finish()
+     else if(v.error||v.paused)advance(base+(now-start)/1000*rate)
+     else syncVideo()
    }
    s.render()
-   requestAnimationFrame(tick)
  }
+ // Some embedded browsers throttle animation frames during inline video playback.
+ v.addEventListener('timeupdate',syncVideo)
+ v.addEventListener('seeked',syncVideo)
+ v.addEventListener('ended',finish)
  for(const [j,[i,a,b]] of events.entries()){
    let band=document.createElement('span')
    band.style.left=a/36.39+'%';band.style.width=(b-a)/36.39+'%';$('bands').append(band)
@@ -72,10 +102,10 @@ async function init(){
  $('rate').onclick=()=>{
    rate=({1:1.5,1.5:2,2:.25,.25:.5,.5:1})[rate]
    v.playbackRate=rate;$('rate').textContent=rate+'×'
-   base=frame/30;start=performance.now()
+   base=frame/meta.fps;start=performance.now()
  }
- seek.oninput=()=>{scrubbing=true;setFrame(Number(seek.value))}
- seek.onchange=seek.onpointercancel=seek.onblur=()=>{scrubbing=false}
+ // Each input is a complete seek. Never wait for change/blur to resume playback.
+ seek.oninput=()=>setFrame(Number(seek.value))
  for(const [id,a] of [['human',s.bones],['path',s.paths],['bot',s.bot]]){
    $(id).onclick=()=>{a.visible=!a.visible;$(id).setAttribute('aria-pressed',a.visible);show(frame,true)}
  }
@@ -108,6 +138,7 @@ async function init(){
  const segment=Number(new URLSearchParams(location.search).get('event'))-1
  if(events[segment])setFrame(events[segment][1])
  else show(0)
+ if(typeof v.requestVideoFrameCallback==='function')watchFrame()
  s.render();$('loader').hidden=true;requestAnimationFrame(tick)
 }
 init().catch(err=>{
