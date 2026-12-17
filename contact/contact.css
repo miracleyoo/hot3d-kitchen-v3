@@ -1,0 +1,17 @@
+#scene #phase{background:#122827ed;color:#f4f6f6;letter-spacing:.02em}
+#scene #phase.active{color:#a4f1c5}
+#scene #phase.stop{color:#ffc793}
+#scores tr:nth-child(4),#stress tr:first-child{background:#253832}
+#stress td:last-child{color:var(--green)}
+#list .guard span+span{color:#b3c3cc}
+#chart{width:100%;background:#111c1e;border-radius:8px;display:block;margin-top:6px}
+.extent,.forceKey{display:flex;justify-content:space-between;align-items:center;color:#adbfbb;font-variant-numeric:tabular-nums}
+.forceKey{gap:14px;font-size:12px}
+.forceKey small{margin-left:auto}
+.forceKey span:first-child{color:#79e2d4}
+.forceKey span+span{color:#ffb677}
+#metrics h2{font-size:19px}
+#metrics article{padding-top:6px}
+@media(max-width:850px){#scene .readout{gap:3px}#scene .readout button{min-height:24px}}
+@media(max-height:720px){#scene .readout #depth:not(.warn){display:none}}
+@media(max-width:355px){.brand svg{display:none}#mode{width:86px}}

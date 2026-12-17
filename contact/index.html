@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>G1 物理实验 · V3.4 · HOT3D</title>
+<link rel="stylesheet" href="../ui.css?v=32">
+<script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+<link rel="stylesheet" href="../g1physics/replay.css"><link rel="stylesheet" href="../g1lab/lab.css"><link rel="stylesheet" href="contact.css"></head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>G1 接触实验</strong><small>HOT3D　/　V3.4</small></div></div>
+<div class="wide micro">KITCHEN SINK　 /　 MUJOCO　·　43 DOF</div>
+<select id="mode" aria-label="回放模式"><option value="single">独立分段</option><option value="free">连续执行</option><option value="serial">延时换手</option><option value="direct">基础连续</option></select>
+<button id="report">实验结果</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
+<div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button><button>壶盖</button><button>桌面</button><button>远景</button><button>置物架</button></div>
+<button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
+<div class="readout"><button id="phase"></button><button id="support"></button><button id="status" aria-label="本段判定"></button><button id="depth" title="查看本段结果"></button></div>
+<div class="toggles"><button id="swap"></button><button id="scan">段首核对</button><button id="bot" aria-pressed="true">机器人</button></div>
+<div id="guide">拖动旋转　·　双指缩放</div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+<aside>
+<div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
+<div class="preview" id="preview">
+<video id="rgb" muted playsinline webkit-playsinline preload="auto" data-src="../aria.mp4"></video>
+<button id="zoom" aria-label="切换视频大小"><span>RGB</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
+</div>
+<div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
+<div class="readings">
+<div id="legend" class="wide micro">目标物体 · 指端接触</div>
+<div class="hand"><i></i>左手<span id="left">—</span></div>
+<div class="hand right"><i></i>右手<span id="right">—</span></div>
+</div></aside>
+</main>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / <span id="end"></span></div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" aria-pressed="true">RGB</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">实验结果<button aria-label="关闭">×</button></div>
+<article>
+<small>HOT3D　/　G1　·　MUJOCO</small>
+<h2 id="headline"></h2><div class="forceKey"><span>左手</span><span>右手</span><small>对夹力 · 0 – 15 N</small></div>
+<svg id="chart" viewBox="0 0 360 82" role="img" aria-label="目标物体的双手对夹力时间曲线"></svg>
+<div class="extent"><small id="t0"></small><small id="t1"></small></div>
+<p id="detail"></p><div id="shortcuts" class="links"></div>
+<h3>43 段取放实验</h3>
+<table><thead><tr><th>执行方式</th><th>对夹</th><th>抬起</th><th>通过</th></tr></thead><tbody id="scores"></tbody></table>
+<p>连续执行只初始化一次，原时间窗内重新分配抓取与松手时刻。第 7、10 段与其他操作冲突，规划时主动让出时间。共 12 段撤手或等待，均计失败。整机没有倒地，最后一个成功是第 14 段。此后先前物体偏移或掉落，后续抓取常常落空。</p>
+<p>基础连续使用较小的候选集，全程发出动作指令，约 52 秒倒地。延时换手增加了过渡时间，约 163 秒，11 段保护退出。视频按对应片段重放，换手时会暂停，重叠片段会回看。三组均无段间重置。</p>
+<h3 id="winTitle"></h3><div class="links" id="wins"></div>
+<h3>改变场景后还能抓住吗</h3>
+<p>把六件物体整体沿水平两轴分别偏移 ±5 mm，固定动作方案，保留指力反馈。独立分段四组通过 30、31、31、30 段，26 段在原位置和四组偏移下均通过。下表显示连续执行对偏差的敏感性。</p>
+<table><thead><tr><th>连续执行</th><th>对夹</th><th>抬起</th><th>通过</th></tr></thead><tbody id="stress"></tbody></table>
+<p>Y −5 mm 组在 92.5 秒倒地。质量扰动同时调整惯量。重物组质量增加 10%，手部摩擦系数降到 1.0，轻物组质量减少 10%，摩擦系数升到 1.2。基准为 1.1。</p>
+<h3>怎样算成功</h3>
+<p>同一只手的拇指和另一根手指各施加超过 0.2 N 的法向力，连续至少 3 帧。抬起还需同时脱离支撑并升高至少 15 mm。放置后 0.6 秒内的最后 6 帧均需松手、接触指定支撑物、中心偏差不超过 40 mm、主轴倾角偏差不超过 20°、速度低于 50 mm/s，整机未倒地。参考来自 RGB 估计。</p>
+<h3>接触驱动的控制</h3>
+<p>从人工辅助的 RGB 估计生成预抓、对夹、搬运、卸力和撤手目标。独立分段每段比较 30 个候选和旧版动作，按对向接触、离开支撑、落回目标支撑、碰撞和整机稳定性打分。前 6 个候选再用两组偏移场景筛选。旧动作作为安全回退。只用原场景选动作同样通过 33 段，关闭新版指力反馈通过 31 段。</p>
+<p>连续规划从上段末态分支试算，用机器人自身位姿补偿偏移。冻结选定的动作顺序和参数后，重新从头完整运行。手指受力不足时增加关节闭合量，受力过大时减小。离线评分可见仿真接触对和支撑力，控制器不读取物体真实位姿，不施加吸附力。网页回放 600 Hz MuJoCo 仿真记录，每秒显示 30 帧。红点标出超过 5 mm 的穿透。</p>
+<p>同一视频上开发和评测。取放通过不保证倒液、交接或全程无滑移。尚未验证新视频和实机。</p>
+<div class="links"><a href="results.json">逐段记录</a><a href="worlds.json">场景扰动</a><a href="../g1lab/">V3.3</a><a href="../g1physics/">V3.2.1</a><a href="../">V3</a></div>
+<div class="links"><a href="https://arxiv.org/abs/2610.36539">CARD</a><a href="https://arxiv.org/abs/2610.17572">EgoCPT</a><a href="https://arxiv.org/abs/2611.31098">Real2Worlds2Real</a></div>
+<p class="credit">RGB 来自 Meta HOT3D / Project Aria，视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="../UNITREE.txt">Unitree G1</a> · <a href="../THREE.txt">Three.js</a> · <a href="https://github.com/facebookresearch/vggt">VGGT</a></p>
+</article></dialog>
+<dialog id="audit"><div class="dialogHead"><span id="auditTitle"></span><button aria-label="关闭">×</button></div>
+<article><div class="twins"><span>校正后的 RGB</span><span>VGGT 相对深度</span></div>
+<img id="pair" alt="段首 RGB 与相对深度，白线标出通过深度检查的区域">
+<p id="summary"></p>
+<table><thead><tr><th>物体</th><th>初始支撑</th><th>深度筛选</th><th>位移 mm</th></tr></thead><tbody id="positions"></tbody></table>
+<p id="substitutions"></p><div class="links"><a id="restart">独立分段重看</a><a id="older">对照旧版</a></div>
+<h3>怎样读这张表</h3>
+<p>位移取预备动作开始到 0.4 秒后的直线距离。14 段中另有物体正被上一只手搬运，独立执行缺少那只手的支撑，故采用相邻的稳定位置，表中标 *。连续执行保留实际掉落和偏移。</p>
+<p>深度筛选是候选轮廓内通过深度和置信度检查的像素比例。白线显示保留区域，空缺表示证据不足。比例不是定位精度。用桌面估计尺度，两盒都在架上且清晰时可用另一盒交叉标定。遮挡与远近尺度差仍明显，深度仅供核对，不直接修改物体轨迹。</p>
+</article></dialog>
+<script type="module" src="app.js?v=34"></script>
+</body></html>
