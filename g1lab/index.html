@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>G1 物理实验 · V3.3 · HOT3D</title>
+<link rel="stylesheet" href="../ui.css?v=32">
+<script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+<link rel="stylesheet" href="../g1physics/replay.css"><link rel="stylesheet" href="lab.css"></head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>G1 取放实验</strong><small>HOT3D　/　V3.3</small></div></div>
+<div class="wide micro">KITCHEN SINK　 /　 MUJOCO　·　43 DOF</div>
+<select id="mode" aria-label="回放模式"><option value="single">独立分段</option><option value="free">连续执行</option></select>
+<button id="report">实验结果</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
+<div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button><button>壶盖</button><button>桌面</button><button>远景</button><button>置物架</button></div>
+<button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
+<div class="readout"><button id="support"></button><button id="status" aria-label="本段判定"></button><button id="depth" title="查看本段结果"></button></div>
+<div class="toggles"><button id="swap"></button><button id="scan">段首核对</button><button id="bot" aria-pressed="true">机器人</button></div>
+<div id="guide">拖动旋转　·　双指缩放</div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+<aside>
+<div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
+<div class="preview" id="preview">
+<video id="rgb" muted playsinline webkit-playsinline preload="auto" data-src="../aria.mp4"></video>
+<button id="zoom" aria-label="切换视频大小"><span>RGB</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
+</div>
+<div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
+<div class="readings">
+<div id="legend" class="wide micro">目标物体 · 指端接触</div>
+<div class="hand"><i></i>左手<span id="left">—</span></div>
+<div class="hand right"><i></i>右手<span id="right">—</span></div>
+</div></aside>
+</main>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / <span id="end"></span></div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" aria-pressed="true">RGB</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">实验结果<button aria-label="关闭">×</button></div>
+<article>
+<small>HOT3D　/　G1　·　MUJOCO</small>
+<h2 id="headline"></h2><p id="detail"></p><div id="shortcuts" class="links"></div>
+<h3>43 段取放实验</h3>
+<table><thead><tr><th>执行方式</th><th>对夹</th><th>抬起</th><th>通过</th></tr></thead><tbody id="scores"></tbody></table>
+<p>独立分段允许每段重建场景。沿用旧版起点、只改动作时通过 21 段，再修正重叠动作的起点后通过 22 段。抓取前 0.4 秒内，任一物体首尾位移超过 25 mm 的段数从 17 降至 0。</p>
+<p id="failure"></p>
+<h3>分段通过的操作</h3><div class="links" id="wins"></div>
+<h3>怎样算成功</h3>
+<p>同一只手的拇指和另一根手指各施加超过 0.2 N 的法向力，连续至少 3 帧。抬起还需同时脱离支撑并升高至少 15 mm。放置后 0.6 秒内的最后 6 帧均需松手、接触指定支撑物、中心偏差不超过 40 mm、主轴倾角偏差不超过 20°、速度低于 50 mm/s，整机未倒地。参考来自 RGB 估计。</p>
+<h3>动作从哪里来</h3>
+<p>沿用人工辅助的 RGB 手部和物体估计。每段比较原动作和 6 个候选，根据指端受力、碰到邻物、身体偏移和穿透等信号离线筛选。38 段由一只手主抓，另 5 段沿用原双手控制。通过手指关节目标加强夹紧，未向物体施加吸力。仿真以 600 Hz 运行，启动后不改写位姿，不用仿真物体坐标控制机器人。网页按 30 Hz 回放仿真记录，红点表示碰撞体穿透超过 5 mm。</p>
+<p>方案在本场景上选择和评测，仅验证取放，未验证倒液、交接、实机表现或对新视频的泛化。末尾补足松手时间时视频停在最后一帧。</p>
+<div class="links"><a href="results.json">逐段结果</a><a href="depth.json">深度检查</a><a href="../g1physics/">V3.2.1</a><a href="../support/">支撑修正版</a><a href="../">原版 V3</a></div>
+<p class="credit">RGB 来自 Meta HOT3D / Project Aria，视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="../UNITREE.txt">Unitree G1</a> · <a href="../THREE.txt">Three.js</a> · <a href="https://github.com/facebookresearch/vggt">VGGT</a></p>
+</article></dialog>
+<dialog id="audit"><div class="dialogHead"><span id="auditTitle"></span><button aria-label="关闭">×</button></div>
+<article><div class="twins"><span>校正后的 RGB</span><span>VGGT 相对深度</span></div>
+<img id="pair" alt="段首 RGB 与相对深度，白线标出通过深度检查的区域">
+<p id="summary"></p>
+<table><thead><tr><th>物体</th><th>初始支撑</th><th>深度筛选</th><th>位移 mm</th></tr></thead><tbody id="positions"></tbody></table>
+<p id="substitutions"></p><div class="links"><a id="restart">独立分段重看</a><a id="older">对照旧版</a></div>
+<h3>怎样读这张表</h3>
+<p>位移取预备动作开始到 0.4 秒后的直线距离。14 段中另有物体正被上一只手搬运，独立执行缺少那只手的支撑，故采用相邻的稳定位置，表中标 *。连续执行保留实际掉落和偏移。</p>
+<p>深度筛选是候选轮廓内通过深度和置信度检查的像素比例。白线显示保留区域，空缺表示证据不足。比例不是定位精度。用桌面估计尺度，两盒都在架上且清晰时可用另一盒交叉标定。遮挡与远近尺度差仍明显，深度仅供核对，不直接修改物体轨迹。</p>
+</article></dialog>
+<script type="module" src="app.js?v=33"></script>
+</body></html>
