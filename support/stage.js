@@ -80,11 +80,11 @@ export function stage(el,meta,parts,buffer,D){
      label(g,i,r,0)
    }else if(i===4){
      cyl(g,c,r,h-.004,0,0,-.002)
-     cyl(g,0xfaf0d6,r+.001,.004,0,0,h/2-.002)
+     cyl(g,0xfaf0d6,r+.001,.0034,0,0,h/2-.0023)
      cyl(g,0x443c34,r-.004,.002,0,0,h/2-.001)
    }else{
      cyl(g,c,r,h-.01,0,0,-.005)
-     cyl(g,0xe4ebdc,r+.002,.013,0,0,h/2-.0065)
+     cyl(g,0xe4ebdc,r+.002,.0124,0,0,h/2-.0068)
      cyl(g,0x728e8a,r*.8,.005,0,0,h/2-.0025)
      box(g,c,.017,.014,.114,0,-.094,.065)
      for(const z of [.012,.118])box(g,c,.017,.049,.014,0,-.077,z)

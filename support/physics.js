@@ -1,4 +1,4 @@
-import {stage} from './stage.js'
+import {stage} from './stage.js?v=2'
 import * as T from 'three'
 const $=id=>document.getElementById(id)
 const names=['番茄酱罐','芝士罐','果汁盒','牛奶盒','黑杯','水壶']
@@ -104,7 +104,11 @@ async function init(){
  $('next').onclick=()=>jump(events[(chapter+1)%events.length].start)
  $('play').onclick=()=>play(!playing)
  $('rgbToggle').onclick=()=>release(events[chapter])
- $('angle').onclick=()=>{near=!near;s.viewpoint(near?1:6);$('angle').textContent=near?'全景':'切换近景'}
+ function setNear(on){
+   near=on;s.viewpoint(near?(events[chapter].parent===5?5:1):6)
+   $('angle').textContent=near?'全景':'切换近景'
+ }
+ $('angle').onclick=()=>setNear(!near)
  $('rate').onclick=()=>{rate=({1:2,2:4,4:.25,.25:.5,.5:1})[rate];jump(frame);$('rate').textContent=rate+'×'}
  seek.oninput=()=>jump(Number(seek.value))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)play(false)})
@@ -112,6 +116,6 @@ async function init(){
  const e=events[Number(params.get('release')||params.get('event'))-1]||events[0]
  if(params.has('release'))release(e)
  else jump(e.start)
- s.viewpoint(6);$('loader').hidden=true;requestAnimationFrame(tick)
+ setNear(params.has('release')&&e.parent===5);$('loader').hidden=true;requestAnimationFrame(tick)
 }
 init().catch(err=>{console.error(err);$('loader').textContent='加载失败，请检查网络和 WebGL 支持后刷新'})

@@ -1,4 +1,4 @@
-import {stage} from './stage.js'
+import {stage} from './stage.js?v=2'
 const $=id=>document.getElementById(id)
 const names=['番茄酱罐','芝士罐','果汁盒','牛奶盒','黑杯','水壶']
 const pad=n=>String(n).padStart(2,'0')
