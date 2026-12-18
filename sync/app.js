@@ -1,0 +1,334 @@
+import {stage} from '../loop/stage.js?v=35'
+const $=id=>document.getElementById(id)
+const names=['番茄酱罐','芝士罐','果汁盒','牛奶盒','黑杯','水壶']
+const reasons={travel:'搬运不足或偏离',tilt:'倾角未达标',collateral:'扰动邻物',guard:"保护退出",ok:'通过',fall:'整机倒地',grip:'未持续对夹',missing:'起点偏离，未抓住',lift:'未有效抬起',release:'未松手',support:'未在目标上放稳',motion:'仍在运动',position:'落点偏离',angle:'姿态偏差'}
+const pad=n=>String(n).padStart(2,'0')
+const clock=n=>pad(Math.floor(n/1800))+':'+pad(Math.floor(n/30)%60)+'.'+Math.floor(n/3)%10
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const text=(id,msg)=>{if($(id).textContent!==msg)$(id).textContent=msg}
+async function load(path){
+ const r=await fetch(path)
+ if(!r.ok)throw Error(path)
+ return path.endsWith('bin')?r.arrayBuffer():r.json()
+}
+async function init(){
+ const [meta,parts,mesh,checks,worlds]=await Promise.all(['../loop/results.json','../g1.json','../g1.bin','../g1lab/depth.json','../loop/refs.bin'].map(load))
+ const refs=new Float32Array(worlds)
+ const {modes,events,rgbFrames,stride}=meta
+ const s=stage($('view'),meta,parts,mesh),v=$('rgb'),seek=$('seek')
+ const params=new URLSearchParams(location.search)
+ function preview(enabled){
+   $('preview').hidden=!enabled
+   $('rgbToggle').setAttribute('aria-pressed',enabled)
+ }
+ preview(params.get('rgb')!=='0')
+ let mode,D,record,frame=0,chapter=0,lo=0,hi=0,offset=0,playing=false,rate=1,epoch=0,base=0,version=0,loading=true,cam=0
+ let pinned=-1,autoWide=false,heartbeat=null,pending=null
+ const ctx=v.getContext('2d',{alpha:false})
+ const cacheRGB=new Map()
+ const hasRGB=()=>!$('preview').hidden
+ function resetClock(){base=frame;epoch=performance.now()}
+ // An image completion can only populate its own slot. Only the transport
+ // below can publish a frame, including after a seek or a mode change.
+ function sheet(id){
+   if(cacheRGB.has(id))return cacheRGB.get(id)
+   const img=new Image(),slot={img,ready:false,failed:false}
+   cacheRGB.set(id,slot)
+   img.onload=()=>{slot.ready=true}
+   img.onerror=()=>{slot.failed=true}
+   img.src='rgb/'+String(id).padStart(3,'0')+'.webp'
+   return slot
+ }
+ function available(n){
+   if(!hasRGB())return true
+   const src=rgbAt(n),id=Math.floor(src/16)
+   for(const [k,v] of cacheRGB){
+     if((k<id-1||k>id+2)&&k!==Math.floor(rgbAt(frame)/16)){
+       cacheRGB.delete(k)
+       if(!v.ready)v.img.removeAttribute('src')
+     }
+   }
+   const slot=sheet(id)
+   if(playing){
+     for(const delta of [16,32]){
+       const future=Math.floor(rgbAt(Math.min(hi,n+delta))/16)
+       if(future>id&&future<=id+2)sheet(future)
+     }
+   }
+   if(slot.ready)return true
+   text('sync',slot.failed?'轻触重试':'同步中…')
+   if(slot.failed&&playing){pending=null;play(false)}
+   return false
+ }
+ function paint(n){
+   const rgb=rgbAt(n),i=rgb%16
+   ctx.drawImage(sheet(Math.floor(rgb/16)).img,i%4*448,Math.floor(i/4)*448,448,448,0,0,448,448)
+   text('sync',(n>=rgbFrames&&mode!=='serial'?'尾帧 ':mode==='serial'&&rgbAt(n+1)===rgb?'停帧 ':'RGB ')+clock(rgb))
+ }
+ const chapterAt=n=>(record?.rows??modes.free.rows).reduce((r,e,i)=>e.ref<=n?i:r,0)
+ const why=r=>r.guard?'保护退出':reasons[r.reason]
+ // Delayed mode uses a continuous physics clock. Hold the RGB reference during added transitions.
+ function rgbAt(n){
+   if(mode!=='serial')return Math.min(n,rgbFrames-1)
+   const j=chapterAt(n),r=record.rows[j],next=record.rows[j+1]
+   if(n<=r.finish||!next)return Math.min(n-r.ref+r.a,rgbFrames-1)
+   return Math.min(r.b+n-r.finish,Math.max(r.b,next.a))
+ }
+ function markChapter(j){
+   chapter=j
+   const shelf=modes.single.rows[j].parents
+   const cartons=[3,2].filter(i=>shelf[i]===-2).map(i=>names[i])
+   text('support',mode!=='single'?(mode==='serial'?'延时换手 · 参考片段':mode==='direct'?'基础连续 · 旧基线':'连续执行 · 不重置'):cartons.length?'段首 · '+cartons.join('、')+'在下层架':'段首 · '+names[events[j][0]]+'在'+supportName(shelf[events[j][0]]))
+   const h=record.rows[j].hand
+   text('number',pad(j+1)+' / 43')
+   text('title',names[events[j][0]]+(mode==='single'&&h>=0?' · '+(h?'右手':'左手'):''))
+   for(const id of ['bands','list'])Array.from($(id).children).forEach((a,i)=>a.classList.toggle('active',i===j))
+ }
+ function show(n,force=false){
+   if(!D)return
+   n=clamp(n,lo,hi)
+   if(!force&&frame===n)return
+   frame=n
+   if(mode!=='single'){
+     if(pinned>=0&&(n<record.rows[pinned].ref-12||n>record.rows[pinned].finish+18||n>=record.rows[pinned+1]?.ref))pinned=-1
+     const j=pinned>=0?pinned:chapterAt(n)
+     if(j!==chapter||force)markChapter(j)
+   }
+   const k=(n+offset)*stride
+   const pen=D.subarray(k+357,k+360),depth=Math.max(...pen)
+   s.draw(D,k,depth>5)
+   const row=record.rows[chapter],i=events[chapter][0]
+   if(hasRGB()&&pending===null)paint(n)
+   s.overlay(refs,rgbAt(n),D,n,offset,row)
+   const fall=record.fall!=null&&n>=record.fall
+   const falling=record.fall!=null&&n>=record.fall-20
+   if(falling&&cam===0){view(7);autoWide=true}
+   if(!falling&&autoWide){view(0);autoWide=false}
+   const a=row.pinchStart??row.ref,b=row.pinchEnd??row.finish
+   const t=k+363+i*4,loadN=Math.max(Math.min(D[t],D[t+1]),Math.min(D[t+2],D[t+3]))
+   const phase=fall?'失衡':row.guard?'保护退出 · 计失败':loadN>.2?(n>=b-4?'卸力':D[k+387]>.5?'对向接触':'持续对夹'):n<a?'接近':n>=b-4?'撤手':n<a+4?'闭合':'未对夹'
+   text('phase',phase+(loadN>.2?' · '+loadN.toFixed(1)+' N':'')+'  ›')
+   $('phase').className=row.guard?'stop':loadN>.2?'active':''
+   const status=fall?'已倒地 · '+clock(record.fall):'本段结果 · '+why(row)
+   text('status',status+'  ›')
+   $('status').className=row.success?'ok':'fail'
+   text('depth',depth>.05?['桌架 / 地面','物体','自碰'][pen.indexOf(depth)]+' · 穿透 '+depth.toFixed(1)+' mm':'未见明显穿透')
+   $('depth').className=depth>5?'warn':''
+   for(let h=0;h<2;h++){
+     const t=k+363+i*4+h*2,a=D[t],b=D[t+1]
+     text(h?'right':'left',Math.min(a,b)>.2?'对夹 '+Math.min(a,b).toFixed(1)+' N':Math.max(a,b)>.2?'单侧接触':'无对夹')
+   }
+   seek.value=n;seek.style.setProperty('--v',100*(n-lo)/(hi-lo)+'%')
+   text('stamp',clock(n))
+   s.render()
+ }
+ function play(on){
+   if(on&&loading)return
+   if(on&&frame>=hi)jump(lo)
+   playing=on;resetClock()
+   if(heartbeat!==null){clearInterval(heartbeat);heartbeat=null}
+   if(on)heartbeat=setInterval(advance,80)
+   else if(pending!==null&&pending!==frame){pending=null;if(hasRGB())paint(frame)}
+   $('play').setAttribute('aria-label',on?'暂停':'播放')
+   $('symbol').setAttribute('d',on?'M7 5h3v14H7ZM14 5h3v14h-3Z':'M7 4 20 12 7 20Z')
+ }
+ function jump(n){
+   if(loading||!Number.isFinite(n))return
+   const target=clamp(n,lo,hi)
+   pending=null
+   if(!available(target)){
+     pending=target
+     ctx.clearRect(0,0,448,448)
+   }
+   show(target,true);resetClock()
+ }
+ function advance(){
+   if(loading)return
+   if(pending!==null){
+     const target=pending
+     if(!available(target)){pending=target;return}
+     pending=null;show(target,true);resetClock()
+   }else if(playing){
+     const n=Math.min(hi,base+Math.floor((performance.now()-epoch)*rate*.03))
+     if(n<=frame)return
+     // Both layers wait together when the next sheet has not arrived.
+     if(!available(n)){pending=n;return}
+     show(n)
+   }
+   if(playing&&frame>=hi)play(false)
+ }
+ function tick(){requestAnimationFrame(tick);advance();s.render()}
+ function limits(j){
+   const r=record.rows[j]
+   if(mode==='single'){lo=r.start;hi=r.until;offset=r.offset-lo}
+   else{lo=0;hi=record.frames-1;offset=0}
+   seek.min=lo;seek.max=hi;text('end',clock(hi))
+   $('bands').hidden=mode==='single'
+   markChapter(j)
+ }
+ function select(j){
+   if(loading)return
+   play(false);pinned=j;limits(j)
+   jump(mode==='single'?lo:record.rows[j].ref)
+ }
+ function view(index){
+   autoWide=false;cam=index;s.viewpoint(cam);$('cam').querySelector('span').textContent=$('cams').children[cam].textContent
+   $('cams').hidden=true
+ }
+ function buildList(){
+   $('bands').replaceChildren();$('list').replaceChildren()
+   events.forEach(([i,a,b],j)=>{
+     const r=record.rows[j],el=document.createElement('span'),btn=document.createElement('button')
+     el.style.left=100*r.ref/record.frames+'%';el.style.width=100*(b-a)/record.frames+'%'
+     if(r.guard)btn.className="guard"
+     if(r?.success){el.className='win';btn.className='win'}
+     $('bands').append(el)
+     btn.innerHTML='<span>'+pad(j+1)+'　'+names[i]+'</span><span>'+(r?why(r):clock(a))+'</span>'
+     btn.onclick=()=>{select(j);$('chapters').close()}
+     $('list').append(btn)
+   })
+ }
+ const cache=new Map()
+ async function switchMode(key,j,n){
+   const id=++version
+   pending=null;play(false);loading=true
+   $('loader').hidden=false;$('mode').value=key
+   try{
+     if(!cache.has(key))cache.set(key,load('../loop/'+key+'.bin').then(b=>new Float32Array(b)))
+     const buf=await cache.get(key)
+     if(id!==version)return
+     if(buf.length!==stride*modes[key].frames)throw Error('data')
+     mode=key;D=buf;record=modes[key]
+     buildList();limits(j);pinned=j
+     text('swap',mode==='single'?'回到段首':'独立重试')
+     text('report','结果 '+record.success+'/43')
+     text('legend','目标物体 · 较小一侧的接触力')
+     loading=false;jump(n??(mode==='single'?lo:record.rows[j].ref))
+     $('loader').hidden=true
+   }catch(err){cache.delete(key);if(id!==version)return;console.error(err);$('loader').textContent='加载失败，请刷新后重试'}
+ }
+ const supportName=k=>({'-1':'桌面','-2':'下层架','-3':'上层架'}[k]??names[k]+'上')
+ $('mode').onchange=()=>switchMode($('mode').value,chapter,null)
+ $('swap').onclick=()=>mode==='single'?select(chapter):switchMode('single',chapter,null)
+  $('bot').onclick=()=>{s.bot.visible=!s.bot.visible;$('bot').setAttribute('aria-pressed',s.bot.visible);show(frame,true)}
+ for(const id of ['bones','paths']){
+   const toggle=on=>{
+     s[id].visible=on;$(id).setAttribute('aria-pressed',on)
+     if(id==='paths')$('key').hidden=!on
+     show(frame,true)
+   }
+   $(id).onclick=()=>toggle(!s[id].visible)
+   toggle(params.get(id)==='1')
+ }
+ $('explain').onclick=()=>{play(false);$('help').showModal()}
+ $('cam').onclick=()=>$('cams').hidden=!$('cams').hidden
+ Array.from($('cams').children).forEach((btn,i)=>btn.onclick=()=>view(i))
+ $('reset').onclick=()=>view(0)
+ $('view').onpointerdown=()=>$('cams').hidden=true
+ $('zoom').onclick=()=>{
+   if(loading)return
+   const id=Math.floor(rgbAt(pending??frame)/16)
+   if(cacheRGB.get(id)?.failed){cacheRGB.delete(id);jump(pending??frame);return}
+   $('preview').classList.toggle('big')
+ }
+ $('rgbToggle').onclick=()=>{
+   preview($('preview').hidden)
+   jump(frame)
+ }
+ $('prev').onclick=()=>select((chapter+42)%43)
+ $('next').onclick=()=>select((chapter+1)%43)
+ $('play').onclick=()=>play(!playing)
+ $('rate').onclick=()=>{
+   rate=({1:1.5,1.5:2,2:.25,.25:.5,.5:1})[rate]
+   text('rate',rate+'×');resetClock()
+ }
+ seek.oninput=()=>{pinned=-1;jump(Number(seek.value))}
+ const labels={single:'独立分段',free:'连续执行',serial:'延时换手',direct:'基础连续'}
+ const table=(id,label,r)=>$(id).insertAdjacentHTML('beforeend','<tr><td>'+label+'</td><td>'+r.place+'</td><td>'+r.task+'</td><td>'+r.disturbed+'</td><td>'+r.success+'</td></tr>')
+ for(const key of ['single','free','serial','direct']){
+   if(key!=='direct')table('scores','旧 · '+labels[key],meta.previous[key])
+   table('scores',labels[key],modes[key])
+ }
+ Object.values(meta.checks).forEach((r,j)=>table('stress',['原位','移位 · 开','移位 · 关'][j],r))
+ const anchor=(label,j,key='single')=>'<a href="?mode='+key+'&event='+j+'">'+label+'</a>'
+ function graph(r){
+   const begin=r.ref,end=r.finish
+   text('t0',clock(begin));text('t1',clock(end))
+   let svg='<path stroke="#304344" d="M0 29H360M0 53H360"/>'
+   for(let h=0;h<2;h++){
+      let path=''
+      for(let n=begin;n<=end;n++){
+        const k=(n+offset)*stride+363+r.i*4+2*h
+        const y=77-72*clamp(Math.min(D[k],D[k+1])/15,0,1)
+        path+=(n===begin?'M':'L')+((n-begin)*360/(end-begin)).toFixed(1)+' '+y.toFixed(1)
+      }
+      svg+='<path stroke="'+(h?'#ffb677':'#79e2d4')+'" fill="none" stroke-width="2" d="'+path+'"/>'
+   }
+   const x=clamp((frame-begin)*360/(end-begin),0,360)
+   $('chart').innerHTML=svg+'<path stroke="#fff" opacity=".7" d="M'+x+' 0V82"/>'
+ }
+ function report(){
+   if(loading)return
+   play(false)
+   const r=record.rows[chapter]
+   graph(r)
+   text('winTitle',labels[mode]+' · 通过 '+record.success+' 段')
+   $('wins').innerHTML=record.rows.filter(e=>e.success).map(e=>anchor(pad(e.n)+' '+names[e.i],e.n,mode)).join(' ')
+   text('headline',pad(r.n)+'　'+names[r.i]+' · '+why(r))
+   const fmt=x=>x.map(i=>names[i]).join('、')||'无'
+   const tilt=r.targetTilt?'夹持悬空时最大倾角 '+r.tilt+'°，参考 '+r.targetTilt+'°。':''
+   const old=meta.previous[mode].rows[chapter]
+   const overlap=events.flatMap(([,a,b],j)=>j!==chapter&&a<=r.b&&b>=r.a?[j+1]:[])
+   text('timing',mode==='single'?'原片 '+clock(r.a)+' – '+clock(r.b)+'。'+(overlap.length?'与第 '+overlap.join('、')+' 段重叠，仿真只执行当前目标。':'')+(r.guard?'本段保护退出，RGB 仍展示原动作。':'机器人按规划选手和路径，可能与人手不同。'):'仿真时间和原片时间分别显示在进度条与 RGB 窗口。')
+   text('detail','对夹 '+r.gripMs+' ms，抬升 '+r.liftMm+' mm。沿目标方向移动 '+r.travel+' / '+r.distance+' mm。'+tilt+'落点偏差 '+r.errorMm+' mm。'+(mode==='direct'?'':'V3.4 同段按新规则'+(old.success?'通过':'未通过')+'。'))
+   text('other','手碰到的邻物：'+fmt(r.touched)+'。明显扰动：'+fmt(r.disturbed)+'。邻物最大位移 '+r.neighborMm+' mm，最大倾斜变化 '+r.neighborDeg+'°。')
+   text('overview','本组 43 段中，保护退出 '+record.guard+' 段，手碰到邻物 '+record.touched+' 段，邻物倾斜变化达到 45° 的有 '+record.tipped+' 段。'+(record.fall==null?'':'整机在 '+clock(record.fall)+' 倒地。'))
+   const u=r.vision
+   $('eyes').hidden=!u
+   if(u)$('eyes').src='../loop/eyes/'+mode+r.n+'.jpg'
+   text('feedback',!u?'旧基线没有相机纠偏。':r.guard?'保护退出，本段未启动抓取。':('段首识别 '+u.seen+' / 6 件。'+(u.error==null?'目标定位不可靠，沿用参考。':'目标水平偏差 '+u.error+' mm，指令修正 '+u.shift+' mm。')+(u.refine?'已采纳闭合前复测。':'')+(u.tactile?'指力反馈开启。':'沿用原始指令，指力反馈关闭。')))
+   $('shortcuts').innerHTML=anchor('独立段首',r.n)+' '+anchor('连续同段',r.n,'free')+' <a href="../contact/?mode='+mode+'&event='+r.n+'">V3.4 同段</a>'
+   $('metrics').showModal();$('metrics').scrollTop=0
+ }
+ function audit(){
+   if(loading)return
+   play(false)
+   const r=modes.single.rows[chapter],d=checks[chapter]
+   text('auditTitle',pad(r.n)+'　独立段首 · '+clock(r.start))
+   $('pair').src='../g1lab/depth/'+r.n+'.jpg'
+   text('summary',(mode!=='single'?'此处展示独立初始状态，连续执行会继承前段结果。':'')+'5 帧相机估计 · '+(d.scale?'桌面尺度通过检查':'桌面尺度不可靠')+' · 相对旋转中位差 '+d.rotation+'°')
+   const notes=[]
+   $('positions').innerHTML=names.map((name,i)=>{
+     const u=d.items[i],star=r.snap[i]!==r.start
+     if(star)notes.push(name+'采用 '+clock(r.snap[i])+' 的稳定位置。')
+     const percent=u.kept?Math.round(100*u.kept/u.area)+'%':'—'
+     return '<tr class="'+(i===r.i?'focus':'')+'"><td>'+name+(star?' *':'')+'</td><td>'+supportName(r.parents[i])+'</td><td>'+percent+'</td><td>'+r.drift[i].toFixed(1)+'</td></tr>'
+   }).join('')
+   text('substitutions',notes.join('')+'预备动作最大位移，V3.4 为 '+Math.max(...r.oldDrift).toFixed(1)+'，新版 '+Math.max(...r.drift).toFixed(1)+' mm。')
+   $('restart').href='?event='+r.n
+   $('older').href='../contact/?mode=single&event='+r.n
+   $('audit').showModal();$('audit').scrollTop=0
+ }
+ $('scan').onclick=$('support').onclick=audit
+ $('phase').onclick=$('report').onclick=$('status').onclick=$('depth').onclick=report
+  $('jump').onclick=()=>{if(!loading){play(false);$('chapters').showModal();$('list').children[chapter].scrollIntoView({block:'center'})}}
+ for(const id of ['metrics','chapters','audit','help']){
+   const d=$(id)
+   d.querySelector('button').onclick=()=>d.close()
+   d.onclick=e=>{if(e.target===d)d.close()}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)play(false)})
+ document.addEventListener('keydown',e=>{
+   if(document.querySelector('dialog[open]')||loading||e.target.tagName==='SELECT')return
+   if(e.code==='Space'){e.preventDefault();play(!playing)}
+   if(['ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();play(false);jump(frame+(e.code==='ArrowRight'?1:-1))}
+ })
+ const key=['serial','direct','free'].includes(params.get('mode'))?params.get('mode'):'single'
+ const n=params.has('frame')?Number(params.get('frame')):null
+ const j=events[Number(params.get('event'))-1]?Number(params.get('event'))-1:chapterAt(n??0)
+ await switchMode(key,j,key==='single'?null:Number.isSafeInteger(n)?n:params.has('event')?null:0)
+ const angle=Number(params.get('cam'))
+ if(params.has('cam')&&$('cams').children[angle])view(angle)
+ requestAnimationFrame(tick)
+}
+init().catch(err=>{console.error(err);$('loader').textContent='加载失败，请检查网络和 WebGL 支持后刷新'})
