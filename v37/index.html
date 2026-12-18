@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>G1 物理实验 · V3.7 · HOT3D</title>
+<link rel="stylesheet" href="../ui.css?v=32">
+<script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+<link rel="stylesheet" href="../g1physics/replay.css"><link rel="stylesheet" href="../g1lab/lab.css"><link rel="stylesheet" href="../contact/contact.css"><link rel="stylesheet" href="../loop/loop.css"><style>
+#rgb{width:100%;height:100%;display:block}
+#zoom #sync{font:10px var(--mono);letter-spacing:-.04em;padding:4px;white-space:nowrap}
+#zoom{gap:1px}
+#zoom svg{flex-shrink:0}
+#preview.big #sync{font-size:14px}
+#timing{border-left:2px solid #78dbc0;padding-left:10px}
+@media(max-width:380px),(max-height:690px){#zoom svg{display:none}#preview.big #zoom svg{display:block}}
+@media(max-width:355px){#jump{gap:4px}#jump strong{font-size:12px}.now .time{font-size:11px}}
+#delta{background:#1a302c;color:#bdeed9;border:1px solid #34564e;border-radius:12px;padding:14px;margin:5px 0 18px}
+#change{display:block;font:600 18px/1.5 system-ui;color:#e6fff3;margin:4px 0}
+#costs,#comparison{font-size:12px;letter-spacing:.3px}
+#changes{line-height:2.2;font-size:13px;margin-top:7px}
+#changes a{padding:4px 6px;border-radius:5px;color:#c4f8de;background:#2e5048;text-decoration:none;white-space:nowrap}
+#strategy{color:#9ce7cf}
+#mapPanel{width:min(94vw,540px);background:#111c1d;color:#dcebe8;border:1px solid #375353;border-radius:18px;max-height:86dvh;padding:0}
+#mapPanel article{padding:12px 16px 22px}#mapPanel p{font-size:13px;line-height:1.65;color:#b7cbc6}
+#sceneMap,#mapEye{display:block;width:100%;border-radius:12px;background:#0c1416}
+.mapnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
+.mapnav button{font-size:24px;width:42px;height:36px}.mapnav button:disabled{opacity:.3}
+.mapkey{margin-top:8px;color:#a6e9d8;font-size:12px;text-align:center}.mapkey span{color:#ffc183}
+.mapbutton{font-size:13px;padding:10px 12px;color:#b0f5d9;background:#203b36;border-radius:9px;margin-top:10px}
+#mapPanel table{width:100%;font-size:13px;border-collapse:collapse}#mapPanel td,#mapPanel th{padding:8px 4px;text-align:right;border-bottom:1px solid #273637}#mapPanel td:first-child,#mapPanel th:first-child{text-align:left}
+#mapPanel .focus{background:#233a35;color:#a2edcb}
+</style></head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>G1 场景恢复</strong><small>HOT3D　/　V3.7</small></div></div>
+<div class="wide micro">KITCHEN SINK　 /　 MUJOCO　·　43 DOF</div>
+<select id="mode" aria-label="回放模式"><option value="single">独立分段</option><option value="free">连续执行</option><option value="serial">延时换手</option><option value="direct">基础连续</option></select>
+<button id="report">实验结果</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
+<div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button><button>壶盖</button><button>桌面</button><button>远景</button><button>置物架</button></div>
+<button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
+<button id="explain">模式说明</button>
+<div class="readout"><div id="key" hidden><b>━ RGB 参考</b>　<b>━ 物理实走</b></div><button id="phase"></button><button id="support"></button><button id="status" aria-label="本段判定"></button><button id="depth" title="查看本段结果"></button></div>
+<div class="toggles"><button id="swap"></button><button id="scan">场景重建</button><button id="paths" aria-pressed="false">物体轨迹</button><button id="bones" aria-pressed="false">手部关键点</button><button id="bot" aria-pressed="true">机器人</button></div>
+<div id="guide">拖动旋转　·　双指缩放</div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+<aside>
+<div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
+<div class="preview" id="preview">
+<canvas id="rgb" width="448" height="448" aria-label="与仿真逐帧对应的原片"></canvas>
+<button id="zoom" aria-label="切换视频大小"><span id="sync">同步中…</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
+</div>
+<div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
+<div class="readings">
+<div id="legend" class="wide micro">目标物体 · 指端接触</div>
+<div class="hand"><i></i>左手<span id="left">—</span></div>
+<div class="hand right"><i></i>右手<span id="right">—</span></div>
+</div></aside>
+</main>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / <span id="end"></span></div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" aria-pressed="true">RGB</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="help"><div class="dialogHead">四种回放模式<button aria-label="关闭">×</button></div>
+<article>
+<h3>独立分段 · 每段重建起点</h3><p>每次按原视频的 RGB 估计重新摆放六件物体，提前 0.4 秒开始。适合查单段抓取和倾斜。上一段失误不会带入。</p>
+<h3>连续执行 · 原片时长</h3><p>只在开头初始化一次，之后继承机器人和物体的物理状态。抓取和松手尽量挤进原时间窗。沿用 V3.6 的时间窗，每段开始前重新观测并选择动作。时间不足或保护退出都计失败。</p>
+<h3>延时换手 · 加长过渡</h3><p>同样不重置。保留各段时长，相邻操作之间至少留 1.6 秒撤回和接近，总长约 167 秒。时间预算与 V3.6 相同。RGB 会暂停或回看重叠片段。换手指切换操作，不代表两手直接交接物体。</p>
+<h3>基础连续 · 旧版对照</h3><p>沿用 V3.4 较小候选集的连续记录，不做视觉纠偏或保护退出。约 52 秒倒地。四种模式统一按新版规则判分。</p>
+<h3>原片和仿真怎样对齐</h3><p>进度条显示仿真时间，RGB 窗口显示原片时间。两者按同一个帧号刷新。独立分段保留原片的时间窗，提前 12 帧开始。超出片尾时原片停在最后一帧。网络较慢时两边一起等待，也可以关闭 RGB 单看仿真。</p><p>原片有些动作同时发生。独立分段每次只执行一个目标，名字后标出机器人选择的手。点「本段结果」可查看重叠的操作。即使时钟对齐，两侧的用手、路径、闭合时机和结果也可能不同。</p>
+<h3>画面叠加</h3><p>蓝线是 RGB 估计的本段目标轨迹，橙线是仿真走过的路径。手部关键点来自原视频，左青右橙，漏检时保留最近一次检出的姿势。红点表示穿透超过 5 mm。</p>
+</article></dialog>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">实验结果<button aria-label="关闭">×</button></div>
+<article>
+<div id="delta"><span id="comparison"></span><strong id="change"></strong><span id="costs"></span><div id="changes"></div></div>
+<small>HOT3D　/　G1　·　MUJOCO</small>
+<h2 id="headline"></h2><div class="forceKey"><span>左手</span><span>右手</span><small>对夹力 · 0 – 15 N</small></div>
+<svg id="chart" viewBox="0 0 360 82" role="img" aria-label="目标物体的双手对夹力时间曲线"></svg>
+<div class="extent"><small id="t0"></small><small id="t1"></small></div>
+<p id="strategy"></p><button id="openMap" class="mapbutton">查看本段 RGB 场景估计 →</button><p id="timing"></p><p id="detail"></p><div id="shortcuts" class="links"></div>
+<p id="other"></p>
+<h3>仿真相机 · 接近前</h3>
+<img id="eyes" alt="仿真相机的 RGB 图像，白框代表颜色候选区域">
+<p id="feedback"></p>
+<h3>43 段 · 统一判分</h3>
+<table><thead><tr><th>模式</th><th>取放</th><th>动作</th><th>扰动</th><th>通过</th></tr></thead><tbody id="scores"></tbody></table>
+<p>3.6 和 3.7 均按相同的 43 段判定，保护退出计入分母。取放沿用旧判据，动作还要求完成搬运和指定倾斜。扰动统计所有影响邻物的段数，越少越好。通过要求动作达标且未明显扰动邻物。</p>
+<p id="overview"></p>
+<h3>第 13–43 段</h3>
+<p id="late"></p><div class="links" id="lateLinks"></div>
+<h3 id="winTitle"></h3><div class="links" id="wins"></div>
+<h3>如何判定</h3>
+<p>同一只手的拇指和另一指各施力超过 0.2 N，连续至少 3 帧。抬起还要离开支撑并升高至少 15 mm。放置后 0.6 秒内的最后 6 帧须松手、接触目标支撑物、中心误差 ≤40 mm、主轴倾角误差 ≤20°、速度低于 50 mm/s，整机未倒地。</p>
+<p>对夹悬空时，沿参考方向走到至少 60%，持续 3 帧。12 段倾斜动作改用到最大倾角位置的水平进度，并同时要求距该位置 ≤100 mm、倾角幅度误差 ≤20°。判据不检查具体倒向、液体流动或双手交接。</p>
+<p>其他物体相对本段起点移动超过 25 mm 或主轴偏转超过 20° 即失败。独立分段包含预备和松手，连续模式按互不重叠的控制时段计入过渡。前段引起的持续滑动也可能被计入。仅触碰单独记录。保护退出均计失败。</p>
+<h3>为什么会保护退出</h3>
+<p>独立分段用接触预演和相机复核筛掉高风险方案。连续执行比较抓取、张手撤回和保持指令，时间太短时只考虑后两项。保护只跳过当前操作，物理仍在运行。</p>
+<h3>V3.7 如何选动作</h3>
+<p>由手指受力和腕部运动估计是否发生有效搬运，再检查目标支撑、站姿、邻物碰撞和失载。独立段用 RGB 图像复核入围方案。连续模式向前多试算 14 帧，检查松手后的滑动和失衡。目标偏离或原计划不可行时，尝试按新的抓点、手别与支撑高度重新生成抓取和搬运路径。只读取 RGB、机器人自身状态与模拟接触信号。</p>
+<p>候选包含降低抓点、让开另一侧手臂、补夹与等待支撑。补夹及等待各最多 4 帧，只在相应方案开启。并非每一次抓取都能闭环恢复。回放显示冻结后的实测结果。</p>
+<h3>控制指令从哪里来</h3><p>这组回放没有调用语言模型。先从原片标出物体、抓放区间、支撑关系和倾角等关键观察，再由程序生成多组取放轨迹。逆运动学把手腕目标变成腰臂关节角，抓取模板决定手指姿态。离线选定方案，执行时使用关节位置与速度反馈，加上重力、足底支撑与目标速度补偿。指力和视觉是否启用可查看本段记录。</p>
+<h3>控制与局限</h3>
+<p>人工辅助的原视频 RGB 估计提供参考动作。离线试算按接触、支撑变化、碰撞与站姿选路，可读仿真接触对和支撑力。连续执行从头复跑，不在段间恢复状态。</p>
+<p>段首用五台标定的仿真 RGB 相机按颜色和轮廓估计中心、横放状态和支撑面。图片展示其中两个视角。遮挡时最多保留两段记忆。可靠偏差用于调整腰臂，闭合时按接触力调节手指。控制器不读取物体真实坐标，不使用吸附。遮挡或误差过大时沿用参考。相机依赖固定机位和已知配色。</p>
+<p>网页按每秒 30 帧回放本地 600 Hz MuJoCo 仿真。开发与评测用同一条视频，结果不能直接推及新场景或实机。</p>
+<div class="links"><a href="results.json">逐段记录</a><a href="../v36/">V3.6</a><a href="../sync/">V3.5.1</a><a href="../loop/">V3.5</a><a href="../contact/">V3.4</a><a href="../g1lab/">V3.3</a><a href="../g1physics/">V3.2.1</a><a href="../">V3</a></div>
+<p class="credit">RGB 来自 Meta HOT3D / Project Aria，视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="../UNITREE.txt">Unitree G1</a> · <a href="../THREE.txt">Three.js</a> · <a href="https://github.com/facebookresearch/vggt">VGGT</a></p>
+</article></dialog>
+<dialog id="mapPanel"><div class="dialogHead"><span id="mapTitle"></span><button aria-label="关闭">×</button></div>
+<article>
+<div class="mapnav"><button id="mapPrev" aria-label="上一段">‹</button><strong id="mapIndex"></strong><button id="mapNext" aria-label="下一段">›</button></div>
+<svg id="sceneMap" viewBox="0 0 360 220" role="img" aria-label="俯视图，估计的六件物体与原片抓取点及目标点"></svg>
+<div class="mapkey">● 相机估计　<span>○ 原片抓取点</span>　◇ 原片目标点</div>
+<p id="mapText"></p>
+<table><thead><tr><th>物体</th><th>视角</th><th>估计支撑</th><th>姿态</th></tr></thead><tbody id="mapItems"></tbody></table>
+<p>每段接近前的观测快照，播放时不随帧移动。数字表示参与定位的相机数量。遮挡时显示上次位置或未知。两层架在俯视图中重叠，具体层数见表。</p>
+<img id="mapEye" alt="段首俯视与侧视彩色观测">
+<button class="mapbutton" id="sourceAudit">核对独立段初始布局与 VGGT 深度 →</button></article></dialog>
+<dialog id="audit"><div class="dialogHead"><span id="auditTitle"></span><button aria-label="关闭">×</button></div>
+<article><div class="twins"><span>校正后的 RGB</span><span>VGGT 相对深度</span></div>
+<img id="pair" alt="段首 RGB 与相对深度，白线标出通过深度检查的区域">
+<p id="summary"></p>
+<table><thead><tr><th>物体</th><th>初始支撑</th><th>深度筛选</th><th>位移 mm</th></tr></thead><tbody id="positions"></tbody></table>
+<p id="substitutions"></p><div class="links"><a id="restart">独立分段重看</a><a id="older">对照旧版</a></div>
+<h3>怎样读这张表</h3>
+<p>位移取预备动作开始到 0.4 秒后的直线距离。14 段中另有物体正被上一只手搬运，独立执行缺少那只手的支撑，故采用相邻的稳定位置，表中标 *。连续执行保留实际掉落和偏移。</p>
+<p>深度筛选是候选轮廓内通过深度和置信度检查的像素比例。白线显示保留区域，空缺表示证据不足。比例不是定位精度。用桌面估计尺度，两盒都在架上且清晰时可用另一盒交叉标定。遮挡与远近尺度差仍明显，深度仅供核对，不直接修改物体轨迹。</p>
+</article></dialog>
+<script type="module" src="app.js?v=370"></script>
+</body></html>
