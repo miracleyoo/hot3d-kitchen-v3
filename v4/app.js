@@ -18,7 +18,7 @@ const side=h=>({L:'左手',R:'右手',LR:'双手'})[h]
 let current,doc,world,cloud,tracks,hands,depth,mode,playing=false,t=0,seq=0,last=0,speed=1,focus,radius,prevFrame=-1
 let scores,selected=-1
 async function load(path,binary=false){
- const r=await fetch(path);if(!r.ok)throw Error(path+' '+r.status)
+ const r=await fetch(path);if(!r.ok||r.status===204)throw Error(path+' '+r.status)
  return binary?new Float32Array(await r.arrayBuffer()):r.json()
 }
 function dots(a,sz,opacity=1){
@@ -236,7 +236,7 @@ $('caption').onclick=async()=>{
  if(!doc)return
  const run=doc,j=Math.min(doc.frames.length-1,Math.round(t*doc.rate))
  play(false)
- scores??=await load('metrics.json')
+ try{scores??=await load('comparison.json')}catch{scores=null}
  if(run!==doc)return
  const rows=doc.items.map((o,i)=>{
    const state=o.seenMask[j]?'观测':o.valid[j]?'插值':'缺测'
@@ -244,8 +244,8 @@ $('caption').onclick=async()=>{
  })
  const details=doc.events.map((e,i)=>{
    if(e.a>j||e.b<j)return ''
-   const pair=scores[current].iou30?.matches.find(m=>m[0]===i)
-   return '<section><strong>#'+(i+1)+'　'+title(doc.items[e.i])+' · '+side(e.hand)+'</strong><br>'+fmt(e.a/doc.rate)+' – '+fmt(e.b/doc.rate)+'　'+(e.kind==='move'?'移位':'往返')+'<br>离起点最远 '+Math.round(e.reach*100)+' cm，净位移 '+Math.round(e.travel*100)+' cm<br>'+(scores[current].withheld?'官方未公开运动轨迹':pair?'与运动区间匹配，时间 IoU '+pair[2]:'未匹配同物体运动区间（IoU ≥ 0.3）')+'</section>'
+   const pair=scores?.[current].iou30?.matches.find(m=>m[0]===i)
+   return '<section><strong>#'+(i+1)+'　'+title(doc.items[e.i])+' · '+side(e.hand)+'</strong><br>'+fmt(e.a/doc.rate)+' – '+fmt(e.b/doc.rate)+'　'+(e.kind==='move'?'移位':'往返')+'<br>离起点最远 '+Math.round(e.reach*100)+' cm，净位移 '+Math.round(e.travel*100)+' cm<br>'+(!scores?'对比数据加载失败':scores[current].withheld?'官方未公开运动轨迹':pair?'与运动区间匹配，时间 IoU '+pair[2]:'未匹配同物体运动区间（IoU ≥ 0.3）')+'</section>'
  }).join('')
  show('<h2>当前观测</h2><small>'+fmt(t)+' · 原片帧 '+doc.frames[j]+'</small>'+details+
  '<h3>物体中心 · 厘米</h3><table><tr><th>对象</th><th>状态</th><th>X / Y / Z</th></tr>'+rows.join('')+'</table><p>使用估计主平面坐标系。匹配信息在预测冻结后计算，不参与轨迹、物体或手别预测。</p>')
@@ -269,7 +269,7 @@ const mm=s=>s?s.median.toFixed(1)+' mm':'—'
 $('report').onclick=async()=>{
  if(!doc)return
  try{
- scores??=await load('metrics.json')
+ scores??=await load('comparison.json')
  const d=scores[current],o=d.objects,n=o.tp+o.fn
  if(d.withheld){
    show('<h2>盲测 A · 身份核对</h2><small>'+d.sequence+'</small><p>冻结后发现官方未公开这条片的物体位姿，轨迹表只有表头。仅依据官方物体清单核对身份。保留本次结果，另补测了盲测 B。</p>'+
@@ -300,7 +300,7 @@ $('report').onclick=async()=>{
  '<p>只有同一物体的时间交并比达到阈值才可一对一配对。运动区间以中心速度与位移阈值推导，不能核实手别、目的、原地转动或机器人抓取成功。</p>'+
  '<h3>按候选编号回看</h3><p>绿色命中 0.5 档，黄色仅命中 0.3 档，灰色未匹配。点击编号回到对应片段。</p><div id="jump">'+jump+'</div>'+
  '<small>冻结时间（UTC） '+doc.freeze.utc+'<br>预测 SHA-256　'+doc.freeze.files['tracks.npz']+'</small>'+
- '<p><a href="metrics.json">完整指标数据</a> · <a href="'+repo+'/records">冻结清单</a></p>')
+ '<p><a href="comparison.json">完整指标数据</a> · <a href="'+repo+'/records">冻结清单</a></p>')
  $('jump').onclick=e=>{if(e.target.dataset.go!==undefined){dialog.close();go(Number(e.target.dataset.go))}}
  }catch(e){show('<h2>评测暂不可用</h2><p>'+e.message+'</p>')}
 }
