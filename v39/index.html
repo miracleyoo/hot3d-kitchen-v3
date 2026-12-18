@@ -31,10 +31,10 @@
 .mapbutton{font-size:13px;padding:10px 12px;color:#b0f5d9;background:#203b36;border-radius:9px;margin-top:10px}
 #mapPanel table{width:100%;font-size:13px;border-collapse:collapse}#mapPanel td,#mapPanel th{padding:8px 4px;text-align:right;border-bottom:1px solid #273637}#mapPanel td:first-child,#mapPanel th:first-child{text-align:left}
 #mapPanel .focus{background:#233a35;color:#a2edcb}
-#scene #rackInfo{position:absolute;left:18px;top:70px;background:#173f38;color:#b6f5de;font-size:13px}
+#sceneTools{display:flex;position:absolute;left:18px;top:70px;gap:6px}#scene #sceneTools #explain{position:static}#scene #rackInfo{background:#173f38;color:#b6f5de;font-size:13px}
 #cams{max-height:45dvh;overflow-y:auto}
-@media(max-width:900px){#scene #rackInfo{left:10px;top:54px;font-size:12px;padding:0 10px}}
-@media(max-width:355px){#scene #rackInfo{left:86px;top:51px}}
+@media(max-width:900px){#sceneTools{left:10px;top:54px}#scene #rackInfo{font-size:12px;padding:0 10px}}
+@media(max-width:355px){#scene #sceneTools button{padding:0 7px;font-size:11px}}
 #rackDialog{background:#101b1c;color:#ebf7f4;width:min(94vw,490px);max-height:90dvh;padding:0;border:1px solid #364b48;border-radius:18px}
 #rackDialog article{padding:14px 16px 20px}
 #rackDialog p{margin:8px 0 13px;font-size:13px;line-height:1.65;color:#bdd0cc}
@@ -45,8 +45,8 @@
 #rackDialog button[aria-pressed=true],#rackDialog #rackSolo{color:#143b32;background:#a4efd0}
 #rackWhen,#rackError{font:12px var(--mono);color:#bfddd5}
 #projection{width:min(100%,46dvh);display:block;margin:auto;border-radius:12px;background:#0b1112}
-#rackDialog b{color:#9feccc}
-#rackDialog i{color:#ffbf85;font-style:normal}
+#rackDialog .axisColor{color:#9feccc}
+#rackDialog .rimColor{color:#ffbf85;font-style:normal}
 #rackDialog a{color:#a8e9d1}
 #rackDialog table{font-size:13px;width:100%}
 #rackDialog td,#rackDialog th{text-align:center;padding:8px 0;border-bottom:1px solid #263a38}
@@ -62,7 +62,7 @@
 <div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
 <div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button><button>壶盖</button><button>桌面</button><button>远景</button><button>架前近景</button><button>单看货架</button></div>
 <button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
-<button id="rackInfo">货架对照</button><button id="explain">模式说明</button>
+<div id="sceneTools"><button id="rackInfo">货架对照</button><button id="explain">模式说明</button></div>
 <div class="readout"><div id="key" hidden><b>━ RGB 参考</b>　<b>━ 物理实走</b></div><button id="phase"></button><button id="support"></button><button id="status" aria-label="本段判定"></button><button id="depth" title="查看本段结果"></button></div>
 <div class="toggles"><button id="swap"></button><button id="scan">场景重建</button><button id="paths" aria-pressed="false">物体轨迹</button><button id="bones" aria-pressed="false">手部关键点</button><button id="bot" aria-pressed="true">机器人</button></div>
 <div id="guide">拖动旋转　·　双指缩放</div>
@@ -166,7 +166,7 @@
 <canvas width="880" height="880" id="projection" aria-label="原片与货架三维模型投影"></canvas>
 <div class="rackBar"><button id="rackPrev">上一帧</button><strong id="rackWhen"></strong><button id="rackNext">下一帧</button></div>
 <div class="rackBar"><button id="rackLines">拟合线</button><span id="rackError"></span><button id="rackZoom">放大</button></div>
-<p><b>绿色为立柱轴线</b>，<i>橙色为层板轮廓</i>。两根侧柱向上收拢，第三根在后方。朝向操作者的一侧敞开。线条会穿过遮挡物。</p>
+<p><span class="axisColor">绿色为立柱轴线</span>，<span class="rimColor">橙色为层板轮廓</span>。两根侧柱向上收拢，第三根在后方。朝向操作者的一侧敞开。线条会穿过遮挡物。</p>
 <div class="rackBar"><button id="rackSolo">单看 3D 货架</button><button id="rackNear">架前近景</button></div>
 <h3>四个中层取放动作</h3>
 <p>将每段 31 条原有动作分别放进新旧货架运行，跳过预筛，保留指力反馈。表中按发生过接触的试跑计数，碰柱和碰板可重复。对夹离面只表示短暂夹住并离开支撑。</p>
