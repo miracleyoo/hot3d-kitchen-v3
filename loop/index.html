@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101718">
+<title>G1 物理实验 · V3.5 · HOT3D</title>
+<link rel="stylesheet" href="../ui.css?v=32">
+<script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script>
+<link rel="stylesheet" href="../g1physics/replay.css"><link rel="stylesheet" href="../g1lab/lab.css"><link rel="stylesheet" href="../contact/contact.css"><link rel="stylesheet" href="loop.css"></head><body>
+<header><div class="brand"><svg width="30" height="32" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M16 2 30 10 16 18 2 10Z M2 16 16 24 30 16 M2 22 16 30 30 22"/></svg>
+<div><strong>G1 双闭环</strong><small>HOT3D　/　V3.5</small></div></div>
+<div class="wide micro">KITCHEN SINK　 /　 MUJOCO　·　43 DOF</div>
+<select id="mode" aria-label="回放模式"><option value="single">独立分段</option><option value="free">连续执行</option><option value="serial">延时换手</option><option value="direct">基础连续</option></select>
+<button id="report">实验结果</button></header>
+<main>
+<section id="scene">
+<div id="view" aria-label="可旋转缩放的三维场景"></div>
+<div class="views"><button id="cam" title="切换视角"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>斜视</span>⌄</button>
+<div id="cams" hidden><button>斜视</button><button>近景</button><button>俯视</button><button>肩后</button><button>全身</button><button>壶盖</button><button>桌面</button><button>远景</button><button>置物架</button></div>
+<button id="reset" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button></div>
+<button id="explain">模式说明</button>
+<div class="readout"><div id="key" hidden><b>━ RGB 参考</b>　<b>━ 物理实走</b></div><button id="phase"></button><button id="support"></button><button id="status" aria-label="本段判定"></button><button id="depth" title="查看本段结果"></button></div>
+<div class="toggles"><button id="swap"></button><button id="scan">段首核对</button><button id="paths" aria-pressed="false">物体轨迹</button><button id="bones" aria-pressed="false">手部关键点</button><button id="bot" aria-pressed="true">机器人</button></div>
+<div id="guide">拖动旋转　·　双指缩放</div>
+<div id="loader"><div class="spinner"></div><span>正在载入三维场景</span></div>
+</section>
+<aside>
+<div class="wide asideHead"><span class="micro">SOURCE / 01</span><strong>第一视角 RGB</strong></div>
+<div class="preview" id="preview">
+<video id="rgb" muted playsinline webkit-playsinline preload="auto" data-src="../aria.mp4"></video>
+<button id="zoom" aria-label="切换视频大小"><span>RGB</span><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M20 10V4h-6M10 20H4v-6"/></svg></button>
+</div>
+<div class="wide caption">Project Aria <span>P0002_2ea9af5b</span></div>
+<div class="readings">
+<div id="legend" class="wide micro">目标物体 · 指端接触</div>
+<div class="hand"><i></i>左手<span id="left">—</span></div>
+<div class="hand right"><i></i>右手<span id="right">—</span></div>
+</div></aside>
+</main>
+<footer>
+<div class="now"><button id="jump"><span id="number">01 / 43</span><strong id="title">番茄酱罐</strong>⌄</button><div class="time"><span id="stamp">00:00.0</span> / <span id="end"></span></div></div>
+<div id="timeline"><div id="bands"></div><input type="range" id="seek" value="0" min="0" max="3638" step="1" aria-label="播放进度"></div>
+<div class="bar">
+<button id="rgbToggle" aria-pressed="true">RGB</button>
+<div class="transport"><button id="prev" title="上一段" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4 20 12 7 20Z"/></svg></button>
+<button id="next" title="下一段" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button></div>
+<button id="rate">1×</button>
+</div></footer>
+<dialog id="help"><div class="dialogHead">四种回放模式<button aria-label="关闭">×</button></div>
+<article>
+<h3>独立分段 · 每段重建起点</h3><p>每次按原视频的 RGB 估计重新摆放六件物体，提前 0.4 秒开始。适合查单段抓取和倾斜。上一段失误不会带入。</p>
+<h3>连续执行 · 原片时长</h3><p>只在开头初始化一次，之后继承机器人和物体的物理状态。抓取和松手尽量挤进原时间窗。第 7、10 段时间冲突，计划让出，计失败。</p>
+<h3>延时换手 · 加长过渡</h3><p>同样不重置。从第 7 段起，在两次操作之间为松手、撤回和下一次接近留出时间，总长约 163 秒。RGB 会暂停或回看重叠片段。换手指切换操作，不代表两手直接交接物体。</p>
+<h3>基础连续 · 旧版对照</h3><p>沿用 V3.4 较小候选集的连续记录，不做视觉纠偏或保护退出。约 52 秒倒地。四种模式统一按新版规则判分。</p>
+<h3>画面叠加</h3><p>蓝线是 RGB 估计的本段目标轨迹，橙线是仿真走过的路径。手部关键点来自原视频，左青右橙，漏检时保留最近一次检出的姿势。红点表示穿透超过 5 mm。</p>
+</article></dialog>
+<dialog id="chapters"><div class="dialogHead">跳转到操作<button aria-label="关闭">×</button></div><div id="list"></div></dialog>
+<dialog id="metrics"><div class="dialogHead">实验结果<button aria-label="关闭">×</button></div>
+<article>
+<small>HOT3D　/　G1　·　MUJOCO</small>
+<h2 id="headline"></h2><div class="forceKey"><span>左手</span><span>右手</span><small>对夹力 · 0 – 15 N</small></div>
+<svg id="chart" viewBox="0 0 360 82" role="img" aria-label="目标物体的双手对夹力时间曲线"></svg>
+<div class="extent"><small id="t0"></small><small id="t1"></small></div>
+<p id="detail"></p><div id="shortcuts" class="links"></div>
+<p id="other"></p>
+<h3>仿真相机 · 接近前</h3>
+<img id="eyes" alt="仿真相机的 RGB 图像，白框代表颜色候选区域">
+<p id="feedback"></p>
+<h3>43 段 · 统一判分</h3>
+<table><thead><tr><th>模式</th><th>取放</th><th>动作</th><th>扰动</th><th>通过</th></tr></thead><tbody id="scores"></tbody></table>
+<p>旧版为 V3.4 记录重评。取放沿用旧判据，动作还要求完成搬运和指定倾斜。扰动统计所有影响邻物的段数，越少越好。通过要求动作达标且未明显扰动邻物。</p>
+<p id="overview"></p>
+<h3 id="winTitle"></h3><div class="links" id="wins"></div>
+<h3>如何判定</h3>
+<p>同一只手的拇指和另一指各施力超过 0.2 N，连续至少 3 帧。抬起还要离开支撑并升高至少 15 mm。放置后 0.6 秒内的最后 6 帧须松手、接触目标支撑物、中心误差 ≤40 mm、主轴倾角误差 ≤20°、速度低于 50 mm/s，整机未倒地。</p>
+<p>对夹悬空时，沿参考方向走到至少 60%，持续 3 帧。12 段倾斜动作改用到最大倾角位置的水平进度，并同时要求距该位置 ≤100 mm、倾角幅度误差 ≤20°。判据不检查具体倒向、液体流动或双手交接。</p>
+<p>其他物体相对本段起点移动超过 25 mm 或主轴偏转超过 20° 即失败。独立分段包含预备和松手，连续模式按互不重叠的控制时段计入过渡。前段引起的持续滑动也可能被计入。仅触碰单独记录。保护退出均计失败。</p>
+<h3>固定计划，分别关闭反馈</h3>
+<table><thead><tr><th>设置</th><th>连续通过</th><th>延时通过</th><th>扰动¹</th></tr></thead>
+<tbody><tr><td>双闭环</td><td>4</td><td>7</td><td>0 / 0</td></tr>
+<tr><td>关视觉</td><td>3</td><td>6</td><td>2 / 2</td></tr>
+<tr><td>关指力</td><td>4</td><td>7</td><td>1 / 2</td></tr></tbody></table>
+<p>¹ 分别为连续和延时模式中明显扰动邻物的段数。两组关视觉后均少通过第 33 段。关指力不改变通过数，但扰动增加。只测试了同一场景。</p>
+<div class="links"><a href="?mode=free&amp;event=33&amp;paths=1">看第 33 段纠偏</a><a href="?event=41&amp;paths=1">看第 41 段倾斜</a></div>
+<h3>初始位置变化后的视觉纠偏</h3>
+<table><thead><tr><th>独立分段</th><th>取放</th><th>动作</th><th>扰动</th><th>通过</th></tr></thead><tbody id="stress"></tbody></table>
+<p>六件物体整体平移 X +10、Y −8 mm，保持计划和指力设置不变，开关视觉纠偏。该扰动下总通过数持平，个别段结果不同。</p>
+<h3>控制与局限</h3>
+<p>人工辅助的原视频 RGB 估计提供参考动作。离线试算按接触、支撑变化、碰撞与站姿选路，可读仿真接触对和支撑力。连续执行从头复跑，不在段间恢复状态。</p>
+<p>接近前使用三台标定的仿真 RGB 相机，按颜色分割，至少两视角一致才定位，必要时在闭合前复测。可靠水平偏差用于调整腰臂，闭合时按接触力调节手指。控制器不读取物体真实坐标，不使用吸附。遮挡或误差过大时沿用参考。相机依赖固定机位和已知配色。</p>
+<p>网页按每秒 30 帧回放本地 600 Hz MuJoCo 仿真。开发与评测用同一条视频，结果不能直接推及新场景或实机。</p>
+<div class="links"><a href="results.json">逐段记录</a><a href="../contact/">V3.4</a><a href="../g1lab/">V3.3</a><a href="../g1physics/">V3.2.1</a><a href="../">V3</a></div>
+<p class="credit">RGB 来自 Meta HOT3D / Project Aria，视频与重建动作按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="../UNITREE.txt">Unitree G1</a> · <a href="../THREE.txt">Three.js</a> · <a href="https://github.com/facebookresearch/vggt">VGGT</a></p>
+</article></dialog>
+<dialog id="audit"><div class="dialogHead"><span id="auditTitle"></span><button aria-label="关闭">×</button></div>
+<article><div class="twins"><span>校正后的 RGB</span><span>VGGT 相对深度</span></div>
+<img id="pair" alt="段首 RGB 与相对深度，白线标出通过深度检查的区域">
+<p id="summary"></p>
+<table><thead><tr><th>物体</th><th>初始支撑</th><th>深度筛选</th><th>位移 mm</th></tr></thead><tbody id="positions"></tbody></table>
+<p id="substitutions"></p><div class="links"><a id="restart">独立分段重看</a><a id="older">对照旧版</a></div>
+<h3>怎样读这张表</h3>
+<p>位移取预备动作开始到 0.4 秒后的直线距离。14 段中另有物体正被上一只手搬运，独立执行缺少那只手的支撑，故采用相邻的稳定位置，表中标 *。连续执行保留实际掉落和偏移。</p>
+<p>深度筛选是候选轮廓内通过深度和置信度检查的像素比例。白线显示保留区域，空缺表示证据不足。比例不是定位精度。用桌面估计尺度，两盒都在架上且清晰时可用另一盒交叉标定。遮挡与远近尺度差仍明显，深度仅供核对，不直接修改物体轨迹。</p>
+</article></dialog>
+<script type="module" src="app.js?v=35"></script>
+</body></html>

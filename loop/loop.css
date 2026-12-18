@@ -1,0 +1,19 @@
+#scene #explain{position:absolute;top:18px;left:195px;font-size:13px}
+#key{padding:5px 10px;background:#fffe;border-radius:9px;font-size:12px}
+#key b{color:#184f9e}#key b+b{color:#b73b09}
+#eyes{width:100%;border-radius:9px}#eyes[hidden]{display:none}
+#guide{display:none}
+#metrics td,#metrics th{font-variant-numeric:tabular-nums;padding:8px 3px}
+#scores tr:nth-child(even){background:#253832}
+#scores tr:nth-child(odd) td:first-child{color:#b2bebb}
+#help h3{margin-top:16px;color:#a4f1c5}
+#help h3:first-child{margin-top:0}
+@media(max-width:850px),(max-height:660px){
+ #scene #explain{left:141px;top:10px;padding:0 9px;font-size:12px}
+ #scene .toggles{left:8px;right:8px;gap:4px;flex-wrap:nowrap;max-width:470px}
+ #scene .toggles button{flex:auto;white-space:nowrap;padding:0 4px;font-size:clamp(10px,3.04vw,13px)}
+ #metrics td,#metrics th{font-size:12px}
+ #scene #key{font-size:11px}
+}
+@media(max-width:355px){#scene #explain{top:51px;left:10px}#metrics article{padding:10px}}
+@media(max-height:520px){#scene .readout #support,#scene .readout #depth{display:none}}
