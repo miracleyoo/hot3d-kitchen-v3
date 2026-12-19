@@ -434,6 +434,10 @@ $('report').onclick=async()=>{
  stat('旋转 P95',degrees(base.rotation,'p95')+' → '+degrees(d.rotation,'p95'))+
  stat('运动 F1 · IoU 0.3',percent(base.iou30.f1,1)+' → '+percent(d.iou30.f1,1))+
  '</table><p>¹ 分母为全部有效 GT 物体帧，缺测也算未达标。共同帧要求两版均有同一物体的位置。旋转按完整三轴评估，未消除对称性。两版只按相机中心对齐，保持位置不计分。</p>'+
+ '<h3>6DoF 同时达标</h3><table>'+
+ stat('位置 &lt; 5 cm，旋转 &lt; 15°',d.joint.v42.angle15+' → '+d.joint.v43.angle15)+
+ stat('位置 &lt; 5 cm，旋转 &lt; 30°',d.joint.v42.angle30+' → '+d.joint.v43.angle30)+
+ '</table><p>补充诊断 · 分母为全部 '+d.joint.possible+' 个有效 GT 物体帧。只计同一帧位置和完整三轴旋转同时满足的次数。缺测和保持均不达标，未消除对称性。</p>'+
  '<section><strong>物体识别与三维定位</strong><table>'+
  stat('识别命中 / 官方记录',o.tp+' / '+n)+stat('误认 / 漏认',o.fp+' / '+o.fn)+
  stat('直接观测覆盖',percent(d.observed,d.possible))+stat('含短时插值覆盖',percent(d.covered,d.possible))+
