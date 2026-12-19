@@ -380,7 +380,7 @@ $('caption').onclick=async()=>{
  if(!doc)return
  const run=doc,j=Math.min(doc.frames.length-1,Math.round(t*doc.rate))
  play(false)
- try{scores??=await load('comparison.json?rev=blind')}catch{scores=null}
+ try{scores??=await load('comparison.json?rev=blind2')}catch{scores=null}
  if(run!==doc)return
  const rows=doc.items.map((o,i)=>{
    const axis=new T.Vector3(0,0,1).applyQuaternion(new T.Quaternion(...poseAt(o,j)).normalize())
@@ -461,7 +461,7 @@ $('report').onclick=async()=>{
  play(false)
  const active=doc
  try{
-   scores??=await load('comparison.json?rev=blind')
+   scores??=await load('comparison.json?rev=blind2')
    if(doc!==active)return
    const d=scores[variant][current],b=scores['44'][current]
    const pair=(key,fn=x=>x??'—')=>fn(b[key])+' → '+fn(d[key])
@@ -493,8 +493,8 @@ $('report').onclick=async()=>{
    }
    body+='<p>误认物体　'+(d.objects.false.map(name=>title({name})).join('、')||'无')+'</p>'
    body+='<h3>七条旧片汇总</h3>'+table('devTotal')
-   if(scores[variant].testTotal)body+='<h3>两条新盲测汇总</h3>'+table('testTotal')
-   body+='<p>按物体帧加权。回归 A 不参加位姿统计。五轮使用相同的两条盲测视频，等预测和版本选择都冻结后才下载新参考数据。</p><a href="comparison.json?rev=blind">下载汇总数据 ↗</a>'
+   if(scores[variant].testTotal)body+='<h3>两条新盲测汇总</h3>'+table('testTotal')+'<p>V4.9 的 69 个达标帧全部来自 H。G 没有达标帧。高置信分数仍可能对应错误方向。</p>'
+   body+='<p>按物体帧加权。回归 A 不参加位姿统计。五轮使用相同的两条盲测视频，等预测和版本选择都冻结后才下载新参考数据。</p><a href="comparison.json?rev=blind2">下载汇总数据 ↗</a>'
    show(body)
    for(const el of panel.querySelectorAll('[data-review]'))el.onclick=()=>{
      dialog.close()
