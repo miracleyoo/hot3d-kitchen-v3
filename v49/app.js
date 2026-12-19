@@ -380,7 +380,7 @@ $('caption').onclick=async()=>{
  if(!doc)return
  const run=doc,j=Math.min(doc.frames.length-1,Math.round(t*doc.rate))
  play(false)
- try{scores??=await load('comparison.json')}catch{scores=null}
+ try{scores??=await load('comparison.json?rev=blind')}catch{scores=null}
  if(run!==doc)return
  const rows=doc.items.map((o,i)=>{
    const axis=new T.Vector3(0,0,1).applyQuaternion(new T.Quaternion(...poseAt(o,j)).normalize())
@@ -461,7 +461,7 @@ $('report').onclick=async()=>{
  play(false)
  const active=doc
  try{
-   scores??=await load('comparison.json')
+   scores??=await load('comparison.json?rev=blind')
    if(doc!==active)return
    const d=scores[variant][current],b=scores['44'][current]
    const pair=(key,fn=x=>x??'—')=>fn(b[key])+' → '+fn(d[key])
@@ -480,10 +480,12 @@ $('report').onclick=async()=>{
    body+='<p>'+notes[variant]+'</p><h3>V4.4 → '+code(variant)+'</h3><table>'
    if(!d.withheld){
      body+=row('覆盖率',pair('n',x=>pct(x,d.possible)))+row('位置中位误差 mm',pair('raw',fmtM))+row('旋转中位误差 °',pair('rotation',fmtM))+
-       row('手框 IoU ≥ 0.3',pair('handBox')+' / '+d.handN)+row('运动 F1 · IoU 0.3',pair('iou30',x=>pct(x.f1,1)))
+       row('手框 IoU ≥ 0.3',pair('handBox')+' / '+d.handN)+row('运动 F1 · 原始',pair('iou30',x=>pct(x.f1,1)))+
+       row('运动 F1 · 同口径',pair('sameRule',x=>pct(x.f1,1)))
    }
    body+=row('手部中断',pair('handGaps'))+row('手腕跳变 > 15 cm',pair('handJumps'))+row('物体中断',pair('gaps'))+row('物体跳变 > 15 cm',pair('jumps'))+row('相邻旋转 > 60°',pair('spins'))+'</table>'
    if(!d.withheld){
+     body+='<p>运动区间以 IoU 0.3 评测。原始结果中，V4.5 起要求两次直接检测。同口径复算沿用 V4.4，检测和跟踪均计入两次观测。位姿不变。</p>'
      body+='<h3>逐物体表现</h3><table><tr><th>物体</th><th>已定位</th><th>双达标</th><th>大角错</th></tr>'+d.objects.rows.map(o=>{
        const a=d.per[o.name]??{n:0,hit:0,flip:0}
        return '<tr><td>'+title(o)+'</td><td>'+a.n+' / '+o.samples+'</td><td>'+a.hit+'</td><td>'+a.flip+'</td></tr>'
@@ -492,7 +494,7 @@ $('report').onclick=async()=>{
    body+='<p>误认物体　'+(d.objects.false.map(name=>title({name})).join('、')||'无')+'</p>'
    body+='<h3>七条旧片汇总</h3>'+table('devTotal')
    if(scores[variant].testTotal)body+='<h3>两条新盲测汇总</h3>'+table('testTotal')
-   body+='<p>按物体帧加权。回归 A 不参加位姿统计。五轮使用相同的两条盲测视频，等预测和版本选择都冻结后才下载新参考数据。</p><a href="comparison.json">下载汇总数据 ↗</a>'
+   body+='<p>按物体帧加权。回归 A 不参加位姿统计。五轮使用相同的两条盲测视频，等预测和版本选择都冻结后才下载新参考数据。</p><a href="comparison.json?rev=blind">下载汇总数据 ↗</a>'
    show(body)
    for(const el of panel.querySelectorAll('[data-review]'))el.onclick=()=>{
      dialog.close()
