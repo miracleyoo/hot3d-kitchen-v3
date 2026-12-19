@@ -51,7 +51,7 @@
 const caption=document.getElementById('caption')
 for(let n=0;n<3;n++){
   try{
-    await import('./app.js?build=411b'+(n?'&retry='+Date.now():''))
+    await import('./app.js?build=411c'+(n?'&retry='+Date.now():''))
     break
   }catch(e){
     if(n===2||!(e instanceof TypeError)){

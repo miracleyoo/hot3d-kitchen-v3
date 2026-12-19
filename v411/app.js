@@ -473,7 +473,7 @@ $('caption').onclick=async()=>{
 }
 const row=(k,v)=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>'
 const pct=(x,n)=>n?(100*x/n).toFixed(2)+'%':'—'
-const compareURL='https://github.com/miracleyoo/hot3d-recon/blob/main/docs/results/rgb-v411.md'
+const compareURL='./report.html'
 $('lensInfo').onclick=()=>{
  if(!doc)return
  const c=doc.calibration,g=doc.series.geometryCheck
