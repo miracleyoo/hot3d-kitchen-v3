@@ -47,4 +47,22 @@
 <div class="controls"><button id="method">方法</button><div><button id="prev" aria-label="上个片段">Ⅰ◀</button><button id="play" aria-label="播放">▶</button><button id="next" aria-label="下个片段">▶Ⅰ</button></div><button id="speed">1×</button></div>
 </footer>
 <dialog><button id="close">关闭</button><article></article></dialog>
-<script type="module" src="app.js?v=410"></script></body></html>
+<script type="module">
+const caption=document.getElementById('caption')
+for(let n=0;n<3;n++){
+  try{
+    await import('./app.js?build=410b'+(n?'&retry='+Date.now():''))
+    break
+  }catch(e){
+    if(n===2||!(e instanceof TypeError)){
+      console.error(e)
+      caption.textContent='启动失败 · 点此重新加载'
+      caption.onclick=()=>location.reload()
+      break
+    }
+    caption.textContent='网络暂不可用 · 正在重试 '+(n+1)+'/2'
+    await new Promise(done=>setTimeout(done,650*(n+1)))
+    caption.textContent='加载预测点云…'
+  }
+}
+</script></body></html>
