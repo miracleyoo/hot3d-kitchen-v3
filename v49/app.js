@@ -471,6 +471,12 @@ $('report').onclick=async()=>{
      body+='<section class="primary"><small>位置 &lt; 5 cm 且旋转 &lt; 15°</small><h2>'+pct(b.hit,b.possible)+' → '+pct(d.hit,d.possible)+'</h2>V4.4 → '+code(variant)+'　'+d.hit+' / '+d.possible+' 个物体帧</section>'
    }else body+='<p>此片未公开位姿 GT，仅核对官方物体清单和连续性。</p>'
    body+='<h3>本片 · 点击版本切换</h3>'+table(current)+'<p>大角错为旋转误差超过 150° 的物体帧数。命中和误认按视频内物体身份计数。双达标分母为全部有效 GT 物体帧，失联、保持和漏检均未达标。</p>'
+   if(!d.withheld){
+     const {examples,paired}=scores['49'][current]
+     const kinds={gain:'新增达标',loss:'失去达标',persistent:'两版大角错'}
+     const buttons=Object.entries(examples||{}).flatMap(([kind,list])=>list.map(x=>'<button class="'+kind+'" data-review="'+x.frame+'"><span>'+kinds[kind]+' · '+title(x)+'</span><small>'+fmt(x.frame/doc.rate)+'　'+x.length+' 帧 ›</small></button>'))
+     if(buttons.length)body+='<h3>配对复查 · V4.4 → V4.9</h3><p>两版都有定位的 '+paired.common+' 帧里，新增达标 '+paired.gained+' 帧，失去达标 '+paired.lost+' 帧。下方按连续长度选取例子，每组最多两段。点击跳至中间帧，再点顶部「对照」比较。</p><div id="review">'+buttons.join('')+'</div>'
+   }
    body+='<p>'+notes[variant]+'</p><h3>V4.4 → '+code(variant)+'</h3><table>'
    if(!d.withheld){
      body+=row('覆盖率',pair('n',x=>pct(x,d.possible)))+row('位置中位误差 mm',pair('raw',fmtM))+row('旋转中位误差 °',pair('rotation',fmtM))+
@@ -488,6 +494,15 @@ $('report').onclick=async()=>{
    if(scores[variant].testTotal)body+='<h3>两条新盲测汇总</h3>'+table('testTotal')
    body+='<p>按物体帧加权。回归 A 不参加位姿统计。五轮使用相同的两条盲测视频，等预测和版本选择都冻结后才下载新参考数据。</p><a href="comparison.json">下载汇总数据 ↗</a>'
    show(body)
+   for(const el of panel.querySelectorAll('[data-review]'))el.onclick=()=>{
+     dialog.close()
+     const frame=Number(el.dataset.review)
+     const at=frame/doc.rate
+     solution=0;$('mode').textContent='主解';$('mode').classList.remove('on')
+     $('rotation').classList.add('on');$('rotation').textContent='姿态开'
+     if(variant==='49')seek(at)
+     else{saved=variant='49';start(current,at)}
+   }
    for(const el of panel.querySelectorAll('[data-v]'))el.onclick=()=>{dialog.close();change(el.dataset.v)}
  }catch(e){console.error(e);show('<p>无法载入结果，请刷新后重试。</p>')}
 }

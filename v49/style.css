@@ -71,3 +71,9 @@ header #swap{min-width:76px;background:#214039;color:#b7f2d9}
  .board td,.board th{padding:7px 3px;font-size:11px}
  .board button{padding:5px;font-size:11px}
 }
+
+#review{display:grid;gap:6px}
+#review button{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mint);background:#203939;font-size:13px;padding:10px}
+#review .loss{color:#ffbf95;background:#372d28}
+#review .persistent{color:#dbcefc;background:#302e3b}
+#review small{font-variant-numeric:tabular-nums;color:inherit}
