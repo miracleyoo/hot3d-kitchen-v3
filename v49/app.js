@@ -17,9 +17,37 @@ const fmt=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+(v%60).toFixed(1).padS
 const side=h=>({L:'左手',R:'右手',LR:'双手'})[h]
 let current,doc,world,cloud,tracks,hands,depth,mode,playing=false,t=0,seq=0,last=0,speed=1,focus,radius,prevFrame=-1
 let scores,selected=-1
-async function load(path,binary=false){
- const r=await fetch(path);if(!r.ok||r.status===204)throw Error(path+' '+r.status)
- return binary?new Float32Array(await r.arrayBuffer()):r.json()
+// Readers occasionally get a cached 503 from Pages. Retry on a fresh URL.
+async function retry(path,read){
+ const owner=seq
+ for(let n=0;n<3;n++){
+   const url=n?path+(path.includes('?')?'&':'?')+'retry='+Date.now():path
+   try{return await read(url)}catch(e){
+     if(n===2||owner!==seq||e.permanent)throw e
+     await new Promise(done=>setTimeout(done,450*2**n))
+   }
+ }
+}
+function load(path,binary=false){
+ return retry(path,async url=>{
+   const controller=new AbortController()
+   const timeout=setTimeout(()=>controller.abort(),16000)
+   try{
+     const r=await fetch(url,{signal:controller.signal})
+     if(!r.ok||r.status===204){
+       const err=Error(path+' '+r.status)
+       err.permanent=r.status>=400&&r.status<500&&![408,429].includes(r.status)
+       throw err
+     }
+     if(binary==='mesh')return await r.arrayBuffer()
+     return binary?new Float32Array(await r.arrayBuffer()):await r.json()
+   }finally{clearTimeout(timeout)}
+ })
+}
+function picture(path){
+ return retry(path,async url=>{
+   const image=new Image();image.src=url;await image.decode();return image
+ })
 }
 function dots(a,sz,opacity=1){
  const pos=[],rgb=[]
@@ -33,9 +61,9 @@ function dots(a,sz,opacity=1){
  return new T.Points(geo,new T.PointsMaterial({size:sz,vertexColors:true,opacity,transparent:opacity<1,depthWrite:opacity===1}))
 }
 async function asset(uid){
- const [r,map]=await Promise.all([fetch(uid+'.bin'),new T.TextureLoader().loadAsync(uid+'.webp')])
- if(!r.ok)throw Error('mesh '+uid)
- const view=new DataView(await r.arrayBuffer())
+ const [r,image]=await Promise.all([load(uid+'.bin','mesh'),picture(uid+'.webp')])
+ const map=new T.Texture(image);map.needsUpdate=true
+ const view=new DataView(r)
  const n=view.getUint32(0,true),count=view.getUint32(4,true)
  const xyz=new Float32Array(n*3),uv=new Float32Array(n*2),faces=new Uint32Array(count)
  for(let i=0;i<n;i++){
@@ -274,8 +302,8 @@ async function openRun(key,at=null){
  const id=++seq
  play(false);doc=null;clean();t=0;prevFrame=-1;selected=-1
  $('caption').textContent='载入预测数据…'
- const image=new Image();image.src=path+key+'-depth.jpg'
- const [data,points]=await Promise.all([load(requested+'-'+key+'.json'),load(path+key+'-world.bin',true),image.decode()])
+ const [data,points,image]=await Promise.all([load(requested+'-'+key+'.json'),load(path+key+'-world.bin',true),picture(path+key+'-depth.jpg')])
+ if(id!==seq)return
  const assets=await Promise.all(data.items.map(x=>asset(x.asset)))
  if(id!==seq){assets.forEach(o=>{o.geometry.dispose();o.material.map.dispose();o.material.dispose()});return}
  current=key;doc=data;depth=image
@@ -316,7 +344,17 @@ async function openRun(key,at=null){
  }
  history.replaceState(null,'','?run='+key+'&v='+variant+'&t='+t.toFixed(2))
 }
-function start(k,at=null){openRun(k,at).catch(e=>{$('caption').textContent='加载失败 · '+e.message;console.error(e)})}
+let retryOpen
+function start(k,at=null){
+ retryOpen=null
+ const expected=seq+1
+ openRun(k,at).catch(e=>{
+   if(seq!==expected)return
+   $('caption').textContent='加载失败 · 点此重试'
+   retryOpen=()=>start(k,at)
+   console.error(e)
+ })
+}
 function change(v){
  if(!doc||!allVersions.includes(v))return
  if(v!=='44')saved=v
@@ -377,6 +415,7 @@ function show(html){
  dialog.showModal();dialog.scrollTop=0
 }
 $('caption').onclick=async()=>{
+ if(retryOpen)return retryOpen()
  if(!doc)return
  const run=doc,j=Math.min(doc.frames.length-1,Math.round(t*doc.rate))
  play(false)
